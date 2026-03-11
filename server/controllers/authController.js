@@ -31,7 +31,7 @@ exports.sendOtp = async (req, res) => {
 
 exports.verifyOtp = async (req, res) => {
   try {
-    const { phone, otp, role } = req.body;
+    const { phone, otp, role, name } = req.body;
 
     // Find OTP
     const record = await OTP.findOne({ phone, otp });
@@ -44,11 +44,26 @@ exports.verifyOtp = async (req, res) => {
 
     // If new user, register them
     if (!user) {
-      if (!role)
+      if (!role) {
         return res
           .status(400)
           .json({ msg: "Role is required for new registration" });
-      user = await User.create({ phone, role, is_verified: true });
+      }
+      user = await User.create({ phone, role, is_verified: true, name });
+    } else {
+      // For development/prototyping: allow the user to switch their role if they select a new one
+      let isUpdated = false;
+      if (role && user.role !== role) {
+        user.role = role;
+        isUpdated = true;
+      }
+      if (name && user.name !== name) {
+        user.name = name;
+        isUpdated = true;
+      }
+      if (isUpdated) {
+        await user.save();
+      }
     }
 
     // Delete OTP record

@@ -1,4 +1,5 @@
-import { Sun, CloudRain, MapPin, Search } from "lucide-react";
+import React from "react";
+import { Sun, CloudRain, MapPin, Search, Building } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export default function Dashboard() {

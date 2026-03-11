@@ -1,5 +1,6 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import ProfileDropdown from "../../components/ProfileDropdown";
 
 const ConsumerApp = () => {
   const [filter, setFilter] = useState("All");
@@ -8,48 +9,32 @@ const ConsumerApp = () => {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const navigate = useNavigate();
 
-  const [crops, setCrops] = useState(() => {
-    const saved = localStorage.getItem("marketCrops");
-    if (saved) return JSON.parse(saved);
-    return [
-      {
-        id: 1,
-        name: "Premium Sona Masoori Rice",
-        price: 45,
-        type: "Grains",
-        farmer: "Rakesh Farm",
-        distance: "12km",
-        emoji: "🌾",
-      },
-      {
-        id: 2,
-        name: "Organic Tomatoes",
-        price: 30,
-        type: "Vegetables",
-        farmer: "MeeSeva Hub 4",
-        distance: "5km",
-        emoji: "🍅",
-      },
-      {
-        id: 3,
-        name: "Fresh Mangoes",
-        price: 120,
-        type: "Fruits",
-        farmer: "Orchard Co.",
-        distance: "20km",
-        emoji: "🥭",
-      },
-      {
-        id: 4,
-        name: "Organic Spinach",
-        price: 20,
-        type: "Leafy",
-        farmer: "Village Co-op",
-        distance: "3km",
-        emoji: "🥬",
-      },
-    ];
-  });
+  const [crops, setCrops] = useState([]);
+
+  useEffect(() => {
+    const fetchCrops = async () => {
+      try {
+        const res = await fetch(`${import.meta.env.VITE_BACK_END}/crops/list`);
+        if (res.ok) {
+          const data = await res.json();
+          const formattedCrops = data.map((c) => ({
+            id: c._id,
+            name: c.name,
+            price: c.price_per_kg,
+            type: c.type || "Grains", // Fallback if type is missing
+            farmer: c.farmer_id?.name || "Verified Farmer",
+            distance: Math.floor(Math.random() * 20 + 1) + "km",
+            emoji: c.image_url ? null : "🌱", // Just a default emoji
+            image: c.image_url,
+          }));
+          setCrops(formattedCrops);
+        }
+      } catch (error) {
+        console.error("Error fetching crops:", error);
+      }
+    };
+    fetchCrops();
+  }, []);
 
   const addToCart = (crop) => {
     setCart([...cart, crop]);
@@ -73,12 +58,15 @@ const ConsumerApp = () => {
   return (
     <div className="bg-gray-50 min-h-screen relative">
       <nav className="bg-gradient-to-r from-agri-dark to-agri-green px-6 py-4 flex justify-between items-center shadow-lg sticky top-0 z-40">
-        <h1 className="text-xl font-bold text-white flex items-center gap-2">
+        <Link
+          to="/"
+          className="text-xl font-bold text-white flex items-center gap-2 hover:opacity-90 transition"
+        >
           <span className="text-2xl bg-white/20 p-1.5 rounded-lg shadow-inner">
             🛒
           </span>{" "}
           Farm Fresh
-        </h1>
+        </Link>
         <div className="flex gap-4 items-center">
           <input
             type="text"
@@ -98,6 +86,8 @@ const ConsumerApp = () => {
               </span>
             )}
           </button>
+
+          <ProfileDropdown />
         </div>
       </nav>
 

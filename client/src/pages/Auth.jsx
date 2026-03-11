@@ -4,6 +4,7 @@ import axios from "axios";
 
 export default function Auth({ isRegister }) {
   const [phone, setPhone] = useState("");
+  const [name, setName] = useState("");
   const [role, setRole] = useState("FARMER");
   const [otp, setOtp] = useState("");
   const [step, setStep] = useState(1);
@@ -18,9 +19,12 @@ export default function Auth({ isRegister }) {
     e.preventDefault();
     setError("");
     try {
-      const res = await axios.post("http://localhost:5000/auth/send-otp", {
-        phone,
-      });
+      const res = await axios.post(
+        `${import.meta.env.VITE_BACK_END}/auth/send-otp`,
+        {
+          phone,
+        },
+      );
       setStep(2);
 
       // Simulate real SMS delay
@@ -41,10 +45,13 @@ export default function Auth({ isRegister }) {
     setError("");
     try {
       const payload = { phone, otp };
-      if (isRegister || role) payload.role = role;
+      if (isRegister) {
+        payload.role = role;
+      }
+      if (isRegister && name) payload.name = name;
 
       const res = await axios.post(
-        "http://localhost:5000/auth/verify-otp",
+        `${import.meta.env.VITE_BACK_END}/auth/verify-otp`,
         payload,
       );
       localStorage.setItem("token", res.data.token);
@@ -144,6 +151,29 @@ export default function Auth({ isRegister }) {
                   />
                 </div>
               </div>
+
+              {isRegister && (
+                <div>
+                  <label
+                    htmlFor="name"
+                    className="block text-sm font-medium text-gray-700"
+                  >
+                    Full Name
+                  </label>
+                  <div className="mt-1">
+                    <input
+                      id="name"
+                      name="name"
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="appearance-none block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-agri-green focus:border-agri-green sm:text-lg"
+                      placeholder="e.g. Ramesh Reddy"
+                    />
+                  </div>
+                </div>
+              )}
 
               {isRegister && (
                 <div>

@@ -3,17 +3,69 @@ import { useNavigate, Link } from "react-router-dom";
 
 const UserProfile = () => {
   const [user, setUser] = useState(null);
+  const [myCrops, setMyCrops] = useState([]);
+  const [showCropModal, setShowCropModal] = useState(false);
+  const [newCrop, setNewCrop] = useState({ name: "", quantity: "", price: "" });
+  const [isPosting, setIsPosting] = useState(false);
   const navigate = useNavigate();
+
+  const fetchMyCrops = async (userId) => {
+    try {
+      const res = await fetch(
+        `${import.meta.env.VITE_BACK_END}/crops/farmer/${userId}`,
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setMyCrops(data);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
     if (storedUser) {
-      setUser(JSON.parse(storedUser));
+      const parsed = JSON.parse(storedUser);
+      setUser(parsed);
+      if (parsed.role === "FARMER") {
+        fetchMyCrops(parsed._id);
+      }
     } else {
-      // If no user is found, redirect to login
       navigate("/login");
     }
   }, [navigate]);
+
+  const handlePostCrop = async () => {
+    if (!newCrop.name || !newCrop.quantity || !newCrop.price)
+      return alert("Please fill all fields");
+    setIsPosting(true);
+    try {
+      const res = await fetch(`${import.meta.env.VITE_BACK_END}/crops/add`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newCrop.name,
+          quantity_kg: Number(newCrop.quantity),
+          price_per_kg: Number(newCrop.price),
+          farmer_id: user._id,
+        }),
+      });
+      if (res.ok) {
+        alert("Crop securely posted to market!");
+        setShowCropModal(false);
+        setNewCrop({ name: "", quantity: "", price: "" });
+        fetchMyCrops(user._id);
+      } else {
+        alert("Failed to post crop");
+      }
+    } catch (e) {
+      console.error(e);
+      alert("Error posting crop");
+    } finally {
+      setIsPosting(false);
+    }
+  };
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -67,7 +119,7 @@ const UserProfile = () => {
                 </h2>
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 mb-4">
                   <span className="px-3 py-1 bg-agri-green/10 text-agri-green font-bold text-sm rounded-full tracking-wider border border-agri-green/20">
-                    {user.role}
+                    {user.role === "ENTERPRISE" ? "Enterprise Role" : user.role}
                   </span>
                   {user.is_verified && (
                     <span className="px-3 py-1 bg-blue-50 text-blue-600 font-bold text-sm rounded-full tracking-wider border border-blue-100 flex items-center gap-1">
@@ -199,8 +251,155 @@ const UserProfile = () => {
               </button>
             </div>
           </div>
+
+          {user.role === "FARMER" && (
+            <div className="md:col-span-3 bg-white p-8 rounded-3xl shadow-sm border border-gray-100 mt-2">
+              <div className="flex justify-between items-center mb-6 border-b border-gray-100 pb-4">
+                <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                  <span>🌾</span> My Posted Crops
+                </h3>
+                <button
+                  onClick={() => setShowCropModal(true)}
+                  className="bg-agri-green text-white px-5 py-2.5 rounded-xl font-bold hover:bg-agri-dark transition shadow-md hover:-translate-y-0.5"
+                >
+                  + Record New Crop
+                </button>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse min-w-[600px]">
+                  <thead>
+                    <tr className="bg-gray-50 text-gray-500 text-sm border-b-2 border-gray-100">
+                      <th className="p-4 font-bold uppercase tracking-wider">
+                        Crop Name
+                      </th>
+                      <th className="p-4 font-bold uppercase tracking-wider">
+                        Quantity
+                      </th>
+                      <th className="p-4 font-bold uppercase tracking-wider">
+                        Price/Kg
+                      </th>
+                      <th className="p-4 font-bold uppercase tracking-wider">
+                        Status
+                      </th>
+                      <th className="p-4 font-bold uppercase tracking-wider">
+                        Date Posted
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {myCrops.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan="5"
+                          className="p-8 text-center text-gray-500 font-medium"
+                        >
+                          No crops posted yet. Click 'Record New Crop' to list
+                          inventory.
+                        </td>
+                      </tr>
+                    ) : (
+                      myCrops.map((crop) => (
+                        <tr
+                          key={crop._id}
+                          className="hover:bg-gray-50 transition group"
+                        >
+                          <td className="p-4 font-bold text-gray-900 text-lg">
+                            {crop.name}
+                          </td>
+                          <td className="p-4 font-mono font-bold text-gray-700">
+                            {crop.quantity_kg.toLocaleString()} kg
+                          </td>
+                          <td className="p-4 font-black text-agri-green">
+                            ₹{crop.price_per_kg}
+                          </td>
+                          <td className="p-4">
+                            <span className="px-3 py-1 bg-blue-100 text-blue-800 text-[10px] uppercase font-bold tracking-widest rounded-md border border-blue-200">
+                              {crop.status}
+                            </span>
+                          </td>
+                          <td className="p-4 text-sm text-gray-500 font-medium">
+                            {new Date(crop.createdAt).toLocaleDateString()}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       </div>
+
+      {showCropModal && (
+        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-4 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white max-w-md w-full rounded-3xl p-8 shadow-2xl animate-fade-in-up">
+            <h3 className="text-2xl font-black text-gray-900 mb-6 flex items-center gap-2">
+              <span>🌱</span> Add Crop to Inventory
+            </h3>
+            <div className="space-y-5">
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">
+                  Crop Name
+                </label>
+                <input
+                  type="text"
+                  value={newCrop.name}
+                  onChange={(e) =>
+                    setNewCrop({ ...newCrop, name: e.target.value })
+                  }
+                  className="w-full p-3.5 rounded-xl border-2 border-gray-200 focus:border-agri-green outline-none font-medium"
+                  placeholder="e.g. Tomatoes"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">
+                  Total Quantity (Kg)
+                </label>
+                <input
+                  type="number"
+                  value={newCrop.quantity}
+                  onChange={(e) =>
+                    setNewCrop({ ...newCrop, quantity: e.target.value })
+                  }
+                  className="w-full p-3.5 rounded-xl border-2 border-gray-200 focus:border-agri-green outline-none font-medium"
+                  placeholder="e.g. 500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">
+                  Price per Kg (₹)
+                </label>
+                <input
+                  type="number"
+                  value={newCrop.price}
+                  onChange={(e) =>
+                    setNewCrop({ ...newCrop, price: e.target.value })
+                  }
+                  className="w-full p-3.5 rounded-xl border-2 border-gray-200 focus:border-agri-green outline-none font-medium"
+                  placeholder="e.g. 40"
+                />
+              </div>
+              <div className="flex gap-4 mt-8 pt-2">
+                <button
+                  onClick={() => setShowCropModal(false)}
+                  className="flex-1 py-3.5 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  disabled={isPosting}
+                  onClick={handlePostCrop}
+                  className={`flex-1 py-3.5 text-white font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-2 ${isPosting ? "bg-gray-400" : "bg-agri-green hover:bg-agri-dark hover:-translate-y-0.5"}`}
+                >
+                  {isPosting ? "Posting..." : "Post Crop 🚜"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

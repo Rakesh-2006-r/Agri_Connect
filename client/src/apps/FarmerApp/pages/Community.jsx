@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Users,
   MessageSquare,
@@ -98,6 +98,105 @@ export default function Community() {
   const [showInputBox, setShowInputBox] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
+  const [commentTexts, setCommentTexts] = useState({});
+  const [showComments, setShowComments] = useState({});
+
+  useEffect(() => {
+    fetchDiscussions();
+  }, []);
+
+  const fetchDiscussions = async () => {
+    try {
+      const res = await fetch(`${import.meta.env.VITE_BACK_END}/discussions`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.length > 0) {
+          setDiscussions(data.map((d) => ({ ...d, id: d._id || d.id })));
+        }
+      }
+    } catch (error) {
+      console.error("Failed to fetch discussions", error);
+    }
+  };
+
+  const handleLike = async (postId) => {
+    try {
+      const res = await fetch(
+        `${import.meta.env.VITE_BACK_END}/discussions/${postId}/like`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            hasLiked: discussions.find((d) => d.id === postId)?.hasLiked,
+          }),
+        },
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setDiscussions((prev) =>
+          prev.map((post) => {
+            if (post.id === postId) {
+              return {
+                ...post,
+                likes: data.likes,
+                hasLiked: data.hasLiked,
+              };
+            }
+            return post;
+          }),
+        );
+      }
+    } catch (error) {
+      console.error("Failed to like post", error);
+    }
+  };
+
+  const handleToggleComments = (postId) => {
+    setShowComments((prev) => ({ ...prev, [postId]: !prev[postId] }));
+  };
+
+  const handleAddComment = async (postId) => {
+    const text = commentTexts[postId];
+    if (!text || !text.trim()) return;
+
+    try {
+      const res = await fetch(
+        `${import.meta.env.VITE_BACK_END}/discussions/${postId}/comment`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            text,
+            author: "You",
+          }),
+        },
+      );
+
+      if (res.ok) {
+        const data = await res.json();
+        setDiscussions((prev) =>
+          prev.map((post) => {
+            if (post.id === postId) {
+              return {
+                ...post,
+                commentsList: data.commentsList,
+                comments: data.comments,
+              };
+            }
+            return post;
+          }),
+        );
+        setCommentTexts((prev) => ({ ...prev, [postId]: "" }));
+      }
+    } catch (error) {
+      console.error("Failed to add comment", error);
+    }
+  };
+
   // AI Tab State
   const [localGroups, setLocalGroups] = useState("");
   const [isFetchingTab, setIsFetchingTab] = useState(false);
@@ -157,29 +256,45 @@ export default function Community() {
   const handlePost = async () => {
     if (!newPostText.trim() || isGenerating) return;
 
-    const newId = Date.now();
     const userPost = {
-      id: newId,
       author: "You",
       avatar: "You",
       role: "Farmer",
       location: "Your Farm",
-      time: "Just now",
       title: "Community Inquiry",
       preview: newPostText,
       tags: ["General"],
-      likes: 0,
-      comments: 0,
       trending: false,
-      aiResponse: null,
-      isAiLoading: true,
     };
 
-    setDiscussions([userPost, ...discussions]);
     const queryText = newPostText;
     setNewPostText("");
     setIsGenerating(true);
     setShowInputBox(false);
+
+    let savedPost = { ...userPost, id: Date.now(), isAiLoading: true };
+
+    try {
+      // Create local DB entry first
+      const dbRes = await fetch(
+        `${import.meta.env.VITE_BACK_END}/discussions`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(userPost),
+        },
+      );
+      if (dbRes.ok) {
+        const dbData = await dbRes.json();
+        savedPost = { ...dbData, id: dbData._id, isAiLoading: true };
+      }
+      setDiscussions([savedPost, ...discussions]);
+    } catch (e) {
+      console.error("Failed to save post to db", e);
+      setDiscussions([savedPost, ...discussions]);
+    }
 
     try {
       const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
@@ -211,17 +326,29 @@ export default function Community() {
 
       const reply = data.candidates[0].content.parts[0].text;
 
+      // Update in DB
+      if (savedPost._id) {
+        await fetch(
+          `${import.meta.env.VITE_BACK_END}/discussions/${savedPost._id}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ aiResponse: reply }),
+          },
+        );
+      }
+
       setDiscussions((prev) =>
         prev.map((p) =>
-          p.id === newId
-            ? { ...p, aiResponse: reply, isAiLoading: false, comments: 1 }
+          p.id === savedPost.id
+            ? { ...p, aiResponse: reply, isAiLoading: false }
             : p,
         ),
       );
     } catch (error) {
       setDiscussions((prev) =>
         prev.map((p) =>
-          p.id === newId
+          p.id === savedPost.id
             ? {
                 ...p,
                 aiResponse:
@@ -626,15 +753,29 @@ export default function Community() {
                     {/* Post Footer/Actions */}
                     <div className="flex items-center justify-between pt-4 border-t border-gray-100 mt-auto">
                       <div className="flex gap-4 sm:gap-6">
-                        <button className="flex items-center gap-2 text-gray-500 hover:text-agri-green font-bold text-sm transition-colors">
-                          <div className="p-1.5 rounded-full hover:bg-green-50 transition-colors">
-                            <ThumbsUp className="w-4 h-4" />
+                        <button
+                          onClick={() => handleLike(post.id)}
+                          className={`flex items-center gap-2 font-bold text-sm transition-colors ${post.hasLiked ? "text-agri-green" : "text-gray-500 hover:text-agri-green"}`}
+                        >
+                          <div
+                            className={`p-1.5 rounded-full transition-colors ${post.hasLiked ? "bg-green-100" : "hover:bg-green-50"}`}
+                          >
+                            <ThumbsUp
+                              className={`w-4 h-4 ${post.hasLiked ? "fill-current" : ""}`}
+                            />
                           </div>
                           {post.likes}
                         </button>
-                        <button className="flex items-center gap-2 text-gray-500 hover:text-blue-500 font-bold text-sm transition-colors cursor-pointer">
-                          <div className="p-1.5 rounded-full hover:bg-blue-50 transition-colors">
-                            <MessageSquare className="w-4 h-4" />
+                        <button
+                          onClick={() => handleToggleComments(post.id)}
+                          className={`flex items-center gap-2 font-bold text-sm transition-colors cursor-pointer ${showComments[post.id] ? "text-blue-500" : "text-gray-500 hover:text-blue-500"}`}
+                        >
+                          <div
+                            className={`p-1.5 rounded-full transition-colors ${showComments[post.id] ? "bg-blue-100" : "hover:bg-blue-50"}`}
+                          >
+                            <MessageSquare
+                              className={`w-4 h-4 ${showComments[post.id] ? "fill-current" : ""}`}
+                            />
                           </div>
                           {post.comments}
                         </button>
@@ -649,6 +790,69 @@ export default function Community() {
                         View Thread <ChevronRight className="w-4 h-4" />
                       </button>
                     </div>
+
+                    {/* Comments Section */}
+                    {showComments[post.id] && (
+                      <div className="mt-4 pt-4 border-t border-gray-100">
+                        <div className="flex flex-col gap-3 mb-4 max-h-60 overflow-y-auto pr-2">
+                          {(post.commentsList || []).map((comment) => (
+                            <div
+                              key={comment.id || comment._id}
+                              className="bg-gray-50 rounded-xl p-3 text-sm border border-gray-100"
+                            >
+                              <div className="flex justify-between items-center mb-1">
+                                <span className="font-bold text-gray-900">
+                                  {comment.author}
+                                </span>
+                                {comment.createdAt && (
+                                  <span className="text-xs text-gray-400">
+                                    {new Date(
+                                      comment.createdAt,
+                                    ).toLocaleDateString()}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-gray-600 font-medium">
+                                {comment.text}
+                              </span>
+                            </div>
+                          ))}
+                          {(!post.commentsList ||
+                            post.commentsList.length === 0) && (
+                            <div className="text-gray-400 text-sm text-center py-2 font-medium">
+                              No comments yet. Be the first to start the
+                              discussion!
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder="Write a comment..."
+                            value={commentTexts[post.id] || ""}
+                            onChange={(e) =>
+                              setCommentTexts((prev) => ({
+                                ...prev,
+                                [post.id]: e.target.value,
+                              }))
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                handleAddComment(post.id);
+                              }
+                            }}
+                            className="flex-1 bg-gray-50 border border-gray-200 rounded-xl py-2 px-4 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all font-medium"
+                          />
+                          <button
+                            onClick={() => handleAddComment(post.id)}
+                            disabled={!commentTexts[post.id]?.trim()}
+                            className="bg-blue-600 text-white p-2.5 rounded-xl hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            <Send className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ))}
 

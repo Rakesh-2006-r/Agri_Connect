@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import ProfileDropdown from "../../components/ProfileDropdown";
 import {
   MapPin,
   Battery,
@@ -99,11 +100,14 @@ export default function AdminDashboard() {
               GLOBAL ADMIN CONTROL & TELEMETRY
             </p>
           </div>
-          <div className="bg-gray-900/80 border border-gray-700/80 rounded-2xl px-6 py-3.5 flex items-center gap-3 shadow-lg backdrop-blur-md">
+          <div className="flex items-center gap-4 border border-gray-700/80 rounded-full pr-1 pl-4 py-1 bg-gray-900/80 shadow-lg backdrop-blur-md">
             <div className="w-2.5 h-2.5 bg-green-500 rounded-full animate-pulse shadow-[0_0_12px_#22c55e]"></div>
-            <span className="font-bold text-sm tracking-widest text-gray-200">
+            <span className="font-bold text-sm tracking-widest text-gray-200 hidden sm:inline">
               ALL SYSTEMS NOMINAL
             </span>
+            <div className="bg-white/10 rounded-full">
+              <ProfileDropdown />
+            </div>
           </div>
         </header>
 

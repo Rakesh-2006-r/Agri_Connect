@@ -183,23 +183,7 @@ function App() {
                           </div>
                         </Link>
 
-                        <Link
-                          to="/admin"
-                          className="bg-gray-900 p-6 rounded-2xl shadow-lg border border-gray-800 flex items-start gap-4 hover:shadow-2xl hover:border-red-500 transition transform hover:-translate-y-1 group"
-                        >
-                          <div className="text-5xl group-hover:scale-110 transition duration-300">
-                            🚁
-                          </div>
-                          <div>
-                            <h2 className="font-bold text-xl text-white mb-1">
-                              Logistics / Admin Role
-                            </h2>
-                            <p className="text-sm text-gray-400 leading-relaxed">
-                              Oversee AntiGravity automated drone fleets, manage
-                              escrow disputes, and platform metrics.
-                            </p>
-                          </div>
-                        </Link>
+
                       </div>
                     </div>
                   </div>

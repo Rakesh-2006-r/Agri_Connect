@@ -6,6 +6,7 @@ const CropSchema = new mongoose.Schema({
   quantity_kg: Number,
   price_per_kg: Number,
   image_url: String,
+  type: String, // Category: Grains, Vegetables, Fruits, Leafy
   listed_via: { type: String, enum: ['APP', 'IVR', 'MEESEVA'] },
   status: { type: String, enum: ['AVAILABLE', 'BIDDING', 'SOLD'] }
 }, { timestamps: true });

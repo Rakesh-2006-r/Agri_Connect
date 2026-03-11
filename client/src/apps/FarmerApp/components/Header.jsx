@@ -6,17 +6,21 @@ import {
   TrendingUp,
   Sprout,
   Users,
+  Box,
 } from "lucide-react";
+import ProfileDropdown from "../../../components/ProfileDropdown";
 
 export default function Header() {
   const location = useLocation();
   const navigate = useNavigate();
+  const isLoggedIn = !!localStorage.getItem("token");
 
   const navItems = [
     { name: "Home", path: "/farmer", icon: Compass },
     { name: "Dashboard", path: "/farmer/dashboard", icon: LayoutGrid },
     { name: "Mandi", path: "/farmer/mandi", icon: TrendingUp },
     { name: "Smart Selling", path: "/farmer/smart-selling", icon: Sprout },
+    { name: "My Crops", path: "/farmer/my-crops", icon: Box },
     { name: "Community", path: "/farmer/community", icon: Users },
   ];
 
@@ -60,13 +64,16 @@ export default function Header() {
             })}
           </nav>
 
-          <div className="flex items-center">
-            <button
-              onClick={() => navigate("/farmer/dashboard")}
-              className="bg-agri-green text-white px-6 py-2.5 rounded-full font-bold hover:bg-agri-dark shadow-[0_8px_16px_rgb(0,177,79,0.25)] hover:shadow-[0_4px_10px_rgb(0,177,79,0.2)] transition-all transform hover:-translate-y-0.5"
-            >
-              Get Started
-            </button>
+          <div className="flex items-center gap-4">
+            {!isLoggedIn && (
+              <button
+                onClick={() => navigate("/farmer/dashboard")}
+                className="bg-agri-green text-white px-6 py-2.5 rounded-full font-bold hover:bg-agri-dark shadow-[0_8px_16px_rgb(0,177,79,0.25)] hover:shadow-[0_4px_10px_rgb(0,177,79,0.2)] transition-all transform hover:-translate-y-0.5"
+              >
+                Get Started
+              </button>
+            )}
+            <ProfileDropdown />
           </div>
         </div>
       </div>

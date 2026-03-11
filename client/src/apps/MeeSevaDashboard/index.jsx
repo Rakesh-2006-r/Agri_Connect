@@ -1,4 +1,5 @@
 import React from "react";
+import ProfileDropdown from "../../components/ProfileDropdown";
 
 const MeeSevaDashboard = () => {
   return (
@@ -10,13 +11,14 @@ const MeeSevaDashboard = () => {
             MeeSeva / Agent Portal
           </h1>
         </div>
-        <div className="flex gap-4">
-          <span className="text-sm bg-agri-green px-4 py-1.5 rounded-full border border-green-500 font-bold shadow-inner">
+        <div className="flex gap-4 items-center">
+          <span className="text-sm bg-agri-green px-4 py-1.5 rounded-full border border-green-500 font-bold shadow-inner hidden sm:inline">
             Agent: Rakesh V
           </span>
           <span className="text-sm bg-blue-600 px-4 py-1.5 rounded-full font-bold shadow-inner font-mono">
             Balance: ₹12,450.00
           </span>
+          <ProfileDropdown />
         </div>
       </header>
 

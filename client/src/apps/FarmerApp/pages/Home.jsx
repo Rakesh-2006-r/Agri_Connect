@@ -12,6 +12,7 @@ import {
 
 export default function Home() {
   const navigate = useNavigate();
+  const isLoggedIn = !!localStorage.getItem("token");
 
   return (
     <div className="w-full">
@@ -46,12 +47,14 @@ export default function Home() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 mb-20 w-full sm:w-auto">
-            <button
-              onClick={() => navigate("/farmer/dashboard")}
-              className="flex items-center justify-center gap-2 bg-agri-green text-white px-8 py-3.5 rounded-full font-bold text-lg hover:bg-agri-dark shadow-[0_8px_20px_rgb(0,177,79,0.3)] transition-all transform hover:-translate-y-1"
-            >
-              Get Started Now <ArrowRight className="w-5 h-5" />
-            </button>
+            {!isLoggedIn && (
+              <button
+                onClick={() => navigate("/farmer/dashboard")}
+                className="flex items-center justify-center gap-2 bg-agri-green text-white px-8 py-3.5 rounded-full font-bold text-lg hover:bg-agri-dark shadow-[0_8px_20px_rgb(0,177,79,0.3)] transition-all transform hover:-translate-y-1"
+              >
+                Get Started Now <ArrowRight className="w-5 h-5" />
+              </button>
+            )}
             <button
               onClick={() => navigate("/farmer/ai/govt-schemes")}
               className="flex items-center justify-center gap-2 bg-white/10 text-white border border-white/20 px-8 py-3.5 rounded-full font-bold text-lg hover:bg-white/20 backdrop-blur-md transition-all"
@@ -92,56 +95,57 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-3xl font-black text-gray-900 mb-4 tracking-tight">
-              Everything You Need to Succeed
+              Unlock 25+ Advantages to Boost Farm Productivity
             </h2>
             <p className="text-gray-500 max-w-2xl mx-auto font-medium">
-              Professional tools designed to solve real-world farming challenges
-              and maximize your income.
+              We encourage farmers to use digital tools to achieve the highest
+              possible profits from their farms. Boost your profitability by up
+              to 30%.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             <FeatureCard
-              icon={<TrendingUp className="w-6 h-6 text-green-500" />}
+              icon={<Search className="w-6 h-6 text-green-500" />}
               iconBg="bg-green-50"
-              title="Smart Crop Selling"
-              description="Sell your harvest directly to top buyers without middlemen. Get the best prices and instant payments."
-              link="/farmer/smart-selling"
+              title="Soil Testing Laboratories"
+              description="Locate nearby Government Soil Testing Centers to analyze your soil's health and get crop fertility recommendations."
+              link="/farmer/soil-testing"
             />
             <FeatureCard
-              icon={<Search className="w-6 h-6 text-blue-500" />}
+              icon={<Store className="w-6 h-6 text-blue-500" />}
               iconBg="bg-blue-50"
-              title="AI Disease Detection"
-              description="Instant diagnosis for your crops. Upload a photo and get expert treatment recommendations."
-              link="#"
+              title="Seed Testing Centers"
+              description="Find official Government Seed Testing Laboratories to ensure the quality and germination standards of your seeds."
+              link="/farmer/seed-testing"
             />
             <FeatureCard
-              icon={<Store className="w-6 h-6 text-orange-500" />}
+              icon={<Users className="w-6 h-6 text-orange-500" />}
               iconBg="bg-orange-50"
-              title="Real-time Mandi Prices"
-              description="Track live market rates across different commodities and regions to make informed pricing decisions."
-              link="/farmer/mandi"
+              title="Krishi Vigyan Kendras (KVK)"
+              description="Connect with your nearby KVK Centers for scientific advice, new technologies, and capacity-building programs."
+              link="/farmer/kvk"
             />
             <FeatureCard
               icon={<CloudRain className="w-6 h-6 text-cyan-500" />}
               iconBg="bg-cyan-50"
-              title="Weather & Guidance"
-              description="Hyper-local weather forecasts and stage-by-stage growth advice tailored to your specific crops."
-              link="#"
+              title="Verified Cold Storages"
+              description="Locate nearby Cold Storage units to safely store your harvest and protect it from post-harvest losses while waiting for better market prices."
+              link="/farmer/cold-storages"
             />
             <FeatureCard
               icon={<Key className="w-6 h-6 text-yellow-500" />}
               iconBg="bg-yellow-50"
-              title="Equipment Rental"
-              description="Rent tractors, harvesters, and tools from your nearby peers. Or lease out your own equipment."
-              link="#"
+              title="Fertilizer Dealers"
+              description="Find certified and authorized Government Fertilizer Dealers near your location to ensure genuine agricultural inputs."
+              link="/farmer/fertilizer-dealers"
             />
             <FeatureCard
-              icon={<Users className="w-6 h-6 text-purple-500" />}
+              icon={<TrendingUp className="w-6 h-6 text-purple-500" />}
               iconBg="bg-purple-50"
-              title="Farmer Community"
-              description="Connect with fellow farmers, share knowledge, and solve problems together in our active forum."
-              link="/farmer/community"
+              title="Daily Mandi Advisory & AI Insights"
+              description="Track daily Pan India mandi prices and commodity rates alongside actionable AI-driven data intelligence for better market strategies."
+              link="/farmer/mandi"
             />
           </div>
         </div>
@@ -224,12 +228,14 @@ export default function Home() {
             Join thousands of successful farmers who are using AGRI to grow
             smarter, sell faster, and thrive in the modern economy.
           </p>
-          <button
-            onClick={() => navigate("/farmer/dashboard")}
-            className="bg-white text-agri-green px-8 py-4 rounded-full font-black text-lg hover:bg-gray-50 shadow-xl transition-all transform hover:-translate-y-1 flex items-center gap-2 mx-auto"
-          >
-            Get Started for Free <ArrowRight className="w-5 h-5" />
-          </button>
+          {!isLoggedIn && (
+            <button
+              onClick={() => navigate("/farmer/dashboard")}
+              className="bg-white text-agri-green px-8 py-4 rounded-full font-black text-lg hover:bg-gray-50 shadow-xl transition-all transform hover:-translate-y-1 flex items-center gap-2 mx-auto"
+            >
+              Get Started for Free <ArrowRight className="w-5 h-5" />
+            </button>
+          )}
           <p className="text-white/60 text-sm mt-6 font-medium">
             Available in English, Hindi, Telugu, and 5 more languages.
           </p>

@@ -6,6 +6,12 @@ import Mandi from "./pages/Mandi";
 import SmartSelling from "./pages/SmartSelling";
 import AIAssistant from "./pages/AIAssistant";
 import Community from "./pages/Community";
+import SoilTestingLabs from "./pages/SoilTestingLabs";
+import SeedTestingCenters from "./pages/SeedTestingCenters";
+import KVKCenters from "./pages/KVKCenters";
+import FertilizerDealers from "./pages/FertilizerDealers";
+import ColdStorages from "./pages/ColdStorages";
+import MyCrops from "./pages/MyCrops";
 
 export default function FarmerApp() {
   return (
@@ -15,7 +21,13 @@ export default function FarmerApp() {
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="mandi" element={<Mandi />} />
         <Route path="smart-selling" element={<SmartSelling />} />
+        <Route path="my-crops" element={<MyCrops />} />
         <Route path="community" element={<Community />} />
+        <Route path="soil-testing" element={<SoilTestingLabs />} />
+        <Route path="seed-testing" element={<SeedTestingCenters />} />
+        <Route path="kvk" element={<KVKCenters />} />
+        <Route path="fertilizer-dealers" element={<FertilizerDealers />} />
+        <Route path="cold-storages" element={<ColdStorages />} />
         <Route path="ai/:module" element={<AIAssistant />} />
       </Route>
     </Routes>

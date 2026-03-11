@@ -1,80 +1,98 @@
 import { useState, useEffect } from "react";
-import { TrendingUp, ArrowRight, MapPin, Plus, Camera, X } from "lucide-react";
+import {
+  TrendingUp,
+  ArrowRight,
+  MapPin,
+  Building,
+} from "lucide-react";
 
 export default function SmartSelling() {
-  const reqs = [
-    {
-      crop: "Cotton",
-      buyer: "Reliance Agri-Retail",
-      industryRate: "10500",
-      marketRate: "9800",
-      profit: "+7.1%",
-      requirement: "5000 quintals",
-      location: "Warangal Warehouse A",
-    },
-    {
-      crop: "Red Chilli",
-      buyer: "ITC Agri Business",
-      industryRate: "21500",
-      marketRate: "20200",
-      profit: "+6.4%",
-      requirement: "2000 quintals",
-      location: "Guntur Market Yard",
-    },
-  ];
-
-  const [myCrops, setMyCrops] = useState(() => {
-    const saved = localStorage.getItem("marketCrops");
-    if (saved) return JSON.parse(saved);
-    return [];
-  });
-
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [newCrop, setNewCrop] = useState({
-    name: "",
-    quantity: "",
-    price: "",
-    type: "Grains",
-    image: null,
-    emoji: "🌱",
-  });
+  const [requirements, setRequirements] = useState([]);
+  const [selectedReq, setSelectedReq] = useState(null);
+  const [proposedQuantity, setProposedQuantity] = useState("");
 
   useEffect(() => {
-    localStorage.setItem("marketCrops", JSON.stringify(myCrops));
-  }, [myCrops]);
+    const fetchReqs = async () => {
+      try {
+        const res = await fetch(
+          `${import.meta.env.VITE_BACK_END}/requirements`,
+        );
+        if (res.ok) {
+          const data = await res.json();
+          setRequirements(data);
+        }
+      } catch (e) {
+        console.error("Failed to fetch requirements", e);
+      }
+    };
+    fetchReqs();
+  }, []);
 
-  const handleImageUpload = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setNewCrop({ ...newCrop, image: reader.result });
-      };
-      reader.readAsDataURL(file);
+  const handleSendProposal = async () => {
+    if (!selectedReq) return;
+    try {
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      const res = await fetch(
+        `${import.meta.env.VITE_BACK_END}/requirements/${selectedReq._id}/responses`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            farmerName: user.name || "Anonymous Farmer",
+            farmerPhone: user.phone || "N/A",
+            proposedQuantity: Number(proposedQuantity) || selectedReq.quantity,
+          }),
+        },
+      );
+      if (res.ok) {
+        alert(
+          `✅ Smart Contract Proposal Sent!\n\nWe notified ${selectedReq.enterpriseName} that you can fulfill their requirement of ${proposedQuantity || selectedReq.quantity} Kg of ${selectedReq.cropName}. You will receive an SMS when they respond.`,
+        );
+      } else {
+        alert("Failed to send proposal. Please try again.");
+      }
+    } catch (e) {
+      console.error(e);
+      alert("Error proposing contact.");
+    } finally {
+      setSelectedReq(null);
+      setProposedQuantity("");
     }
   };
 
-  const handleListCrop = () => {
-    if (!newCrop.name || !newCrop.quantity || !newCrop.price) {
-      alert("Please fill out all fields!");
-      return;
-    }
+  const getMockDetails = (cropName) => {
+    if (!cropName)
+      return {
+        industryRate: 0,
+        marketRate: 0,
+        profit: "+0%",
+        location: "Unknown",
+      };
+    const hash = cropName
+      .split("")
+      .reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const baseRate = 2000 + (hash % 5000);
+    const marketRate = baseRate - (hash % 500);
+    const profit = (((baseRate - marketRate) / marketRate) * 100).toFixed(1);
 
-    setMyCrops([
-      { id: Date.now(), farmer: "Farmer (You)", distance: "0km", ...newCrop },
-      ...myCrops,
-    ]);
+    const locations = [
+      "Warangal Warehouse A",
+      "Guntur Market Yard",
+      "Hyderabad Logistics Park",
+      "Nizamabad Storage",
+      "Khammam Hub",
+      "Adilabad Yard",
+    ];
+    const location = locations[hash % locations.length];
 
-    alert(`${newCrop.name} successfully listed on the consumer marketplace!`);
-    setIsModalOpen(false);
-    setNewCrop({
-      name: "",
-      quantity: "",
-      price: "",
-      type: "Grains",
-      image: null,
-      emoji: "🌱",
-    });
+    return {
+      industryRate: baseRate,
+      marketRate: marketRate,
+      profit: `+${profit}%`,
+      location,
+    };
   };
 
   return (
@@ -97,135 +115,86 @@ export default function SmartSelling() {
             <div className="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center border border-green-200">
               <span className="text-green-600 text-lg">🏢</span>
             </div>
-            <h2 className="text-xl font-black text-gray-900 tracking-tight">
-              Industrial Buying Requests
+            <h2 className="text-xl font-black text-gray-900 tracking-tight flex items-center gap-2">
+              Live Buyer Requests
+              <span className="bg-red-100 text-red-700 font-bold text-xs px-2 py-1 rounded-full border border-red-200 uppercase tracking-widest animate-pulse ml-2">
+                HOT
+              </span>
             </h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {reqs.map((req, i) => (
-              <div
-                key={i}
-                className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-gray-100 relative group hover:shadow-xl transition-all duration-300"
-              >
-                <div className="flex justify-between items-start mb-6">
-                  <div className="w-12 h-12 bg-green-50 rounded-2xl flex items-center justify-center border border-green-100">
-                    <span className="text-2xl text-green-600">📦</span>
+            {requirements.map((req, i) => {
+              const mock = getMockDetails(req.cropName);
+              return (
+                <div
+                  key={i}
+                  className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-gray-100 relative group hover:shadow-xl transition-all duration-300"
+                >
+                  <div className="flex justify-between items-start mb-6">
+                    <div className="w-12 h-12 bg-green-50 rounded-2xl flex items-center justify-center border border-green-100">
+                      <span className="text-2xl text-green-600">📦</span>
+                    </div>
+                    <div className="bg-green-50 text-agri-green text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1">
+                      <TrendingUp className="w-3 h-3" />
+                      {mock.profit} Profit
+                    </div>
                   </div>
-                  <div className="bg-green-50 text-agri-green text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1">
-                    <TrendingUp className="w-3 h-3" />
-                    {req.profit} Profit
-                  </div>
-                </div>
 
-                <div className="mb-6">
-                  <h3 className="text-2xl font-black text-gray-900">
-                    {req.crop}
-                  </h3>
-                  <p className="text-gray-500 font-medium text-sm">
-                    {req.buyer}
-                  </p>
-                </div>
+                  <div className="mb-6">
+                    <h3 className="text-2xl font-black text-gray-900">
+                      {req.cropName}
+                    </h3>
+                    <p className="text-gray-500 font-medium text-sm flex items-center gap-1">
+                      <Building className="w-4 h-4 text-gray-400" />
+                      {req.enterpriseName}
+                    </p>
+                  </div>
 
-                <div className="space-y-3 mb-8 text-sm">
-                  <div className="flex justify-between items-center border-b border-gray-100 pb-2">
-                    <span className="text-gray-500">Industry Rate:</span>
-                    <span className="font-black text-agri-green text-base">
-                      ₹{req.industryRate} / quintal
-                    </span>
+                  <div className="space-y-3 mb-8 text-sm">
+                    <div className="flex justify-between items-center border-b border-gray-100 pb-2">
+                      <span className="text-gray-500">Industry Rate:</span>
+                      <span className="font-black text-agri-green text-base">
+                        ₹{mock.industryRate} / quintal
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center pb-2">
+                      <span className="text-gray-500">Market Rate:</span>
+                      <span className="font-medium text-gray-500">
+                        ₹{mock.marketRate}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center pb-2">
+                      <span className="text-gray-500">Requirement:</span>
+                      <span className="font-bold text-gray-900">
+                        {req.quantity ? req.quantity.toLocaleString() : "0"} Kg
+                      </span>
+                    </div>
+                    <div className="flex items-start gap-1.5 pt-2">
+                      <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                      <span className="text-gray-400 font-medium text-xs leading-relaxed">
+                        {mock.location}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex justify-between items-center pb-2">
-                    <span className="text-gray-500">Market Rate:</span>
-                    <span className="font-medium text-gray-500">
-                      ₹{req.marketRate}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center pb-2">
-                    <span className="text-gray-500">Requirement:</span>
-                    <span className="font-bold text-gray-900">
-                      {req.requirement}
-                    </span>
-                  </div>
-                  <div className="flex items-start gap-1.5 pt-2">
-                    <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                    <span className="text-gray-400 font-medium text-xs leading-relaxed">
-                      {req.location}
-                    </span>
-                  </div>
-                </div>
 
-                <button className="w-full bg-gray-900 text-white font-bold py-3.5 rounded-xl hover:bg-black transition-colors flex items-center justify-center gap-2 shadow-sm">
-                  Book Selling Slot <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
+                  <button
+                    onClick={() => {
+                      setSelectedReq(req);
+                      setProposedQuantity(req.quantity);
+                    }}
+                    className="w-full bg-gray-900 text-white font-bold py-3.5 rounded-xl hover:bg-black transition-colors flex items-center justify-center gap-2 shadow-sm"
+                  >
+                    Book Selling Slot <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
 
         {/* Right Column: Appointments & My Listed Crops */}
         <div className="flex flex-col gap-8">
-          {/* Sell to Consumer Market */}
-          <div>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center border border-orange-200">
-                <span className="text-orange-600 text-lg">🛒</span>
-              </div>
-              <h2 className="text-xl font-black text-gray-900 tracking-tight">
-                Consumer Marketplace
-              </h2>
-            </div>
-
-            <div className="bg-white rounded-3xl p-8 shadow-sm border border-gray-100 mb-6">
-              <h3 className="font-bold text-gray-900 mb-2">
-                Sell Directly to Consumers
-              </h3>
-              <p className="text-sm text-gray-500 mb-6">
-                List your fresh harvest on the farm-to-door consumer app and set
-                your own price per kg.
-              </p>
-              <button
-                onClick={() => setIsModalOpen(true)}
-                className="w-full bg-agri-green text-white font-bold py-3.5 rounded-xl hover:bg-agri-dark transition-colors flex items-center justify-center gap-2 shadow-sm"
-              >
-                <Plus className="w-5 h-5" /> List New Crop
-              </button>
-            </div>
-
-            {myCrops.length > 0 && (
-              <div className="space-y-4 mb-4">
-                <h3 className="font-bold text-gray-900 text-sm uppercase tracking-wider">
-                  My Active Listings
-                </h3>
-                {myCrops.slice(0, 3).map((crop) => (
-                  <div
-                    key={crop.id}
-                    className="bg-white p-4 rounded-2xl flex items-center gap-4 shadow-sm border border-gray-100"
-                  >
-                    <div className="w-12 h-12 rounded-xl bg-gray-50 overflow-hidden flex items-center justify-center shrink-0 border border-gray-100">
-                      {crop.image ? (
-                        <img
-                          src={crop.image}
-                          alt={crop.name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span className="text-2xl">{crop.emoji}</span>
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-bold text-gray-900 truncate">
-                        {crop.name}
-                      </h4>
-                      <p className="text-xs text-gray-500">
-                        ₹{crop.price}/kg • {crop.quantity} kg
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
           <div>
             <div className="flex items-center gap-3 mb-6">
               <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center border border-blue-200">
@@ -247,124 +216,89 @@ export default function SmartSelling() {
           </div>
         </div>
       </div>
-
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-slide-up flex flex-col max-h-[90vh]">
-            <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
-              <h2 className="text-2xl font-black text-gray-900 flex items-center gap-2">
-                <span>🌽</span> List Crop
-              </h2>
+      {/* Contract Intent Modal */}
+      {selectedReq && (
+        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center backdrop-blur-sm p-4 animate-fade-in">
+          <div className="bg-white max-w-lg w-full rounded-3xl overflow-hidden shadow-2xl animate-fade-in-up">
+            <div className="bg-indigo-600 p-6 flex justify-between items-center text-white">
+              <h3 className="font-bold text-xl flex items-center gap-2">
+                <Building className="w-5 h-5" />
+                Propose a Contract
+              </h3>
               <button
-                onClick={() => setIsModalOpen(false)}
-                className="text-gray-400 hover:text-red-500"
+                onClick={() => {
+                  setSelectedReq(null);
+                  setProposedQuantity("");
+                }}
+                className="text-white/70 hover:text-white transition"
               >
-                <X className="w-6 h-6" />
+                &times;
               </button>
             </div>
 
-            <div className="p-6 space-y-5 overflow-y-auto">
-              <div className="border-2 border-dashed border-gray-300 rounded-2xl p-4 text-center hover:bg-gray-50 transition cursor-pointer relative group">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageUpload}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                />
-                {newCrop.image ? (
-                  <div className="relative h-32 w-full rounded-xl overflow-hidden">
-                    <img
-                      src={newCrop.image}
-                      alt="Crop Preview"
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
-                      <span className="text-white font-bold bg-black/50 px-3 py-1 rounded">
-                        Change Photo
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="py-6 flex flex-col items-center justify-center gap-2">
-                    <Camera className="w-8 h-8 text-gray-400" />
-                    <p className="font-bold text-gray-600">Upload Crop Photo</p>
-                    <p className="text-xs text-gray-400">
-                      Buyers love seeing fresh photos!
-                    </p>
-                  </div>
-                )}
-              </div>
+            <div className="p-6 text-left">
+              <p className="text-gray-600 mb-6 leading-relaxed">
+                You are about to send a smart contract proposal to{" "}
+                <strong className="text-gray-900">
+                  {selectedReq.enterpriseName}
+                </strong>{" "}
+                for supplying{" "}
+                <strong className="text-gray-900">
+                  {selectedReq.cropName}
+                </strong>
+                .
+              </p>
 
-              <div>
+              <div className="mb-6">
                 <label className="block text-gray-700 font-bold mb-2">
-                  Crop Name
+                  Quantity you can supply (Kg)
                 </label>
-                <input
-                  type="text"
-                  value={newCrop.name}
-                  onChange={(e) =>
-                    setNewCrop({ ...newCrop, name: e.target.value })
-                  }
-                  className="w-full border border-gray-200 rounded-xl p-3 focus:border-agri-green focus:ring-2 focus:ring-agri-green/20 outline-none transition"
-                  placeholder="e.g. Premium Basmati Rice"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-gray-700 font-bold mb-2">
-                    Quantity (Kg)
-                  </label>
+                <div className="relative">
                   <input
                     type="number"
-                    value={newCrop.quantity}
-                    onChange={(e) =>
-                      setNewCrop({ ...newCrop, quantity: e.target.value })
-                    }
-                    className="w-full border border-gray-200 rounded-xl p-3 focus:border-agri-green focus:ring-2 focus:ring-agri-green/20 outline-none transition"
-                    placeholder="100"
+                    value={proposedQuantity}
+                    onChange={(e) => setProposedQuantity(e.target.value)}
+                    className="w-full border border-gray-200 rounded-xl p-3 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 outline-none transition pr-16"
+                    placeholder="Enter quantity"
                   />
+                  <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none">
+                    <span className="text-gray-500 font-bold text-sm">Kg</span>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-gray-700 font-bold mb-2">
-                    Price/Kg (₹)
-                  </label>
-                  <input
-                    type="number"
-                    value={newCrop.price}
-                    onChange={(e) =>
-                      setNewCrop({ ...newCrop, price: e.target.value })
-                    }
-                    className="w-full border border-gray-200 rounded-xl p-3 focus:border-agri-green focus:ring-2 focus:ring-agri-green/20 outline-none transition"
-                    placeholder="40"
-                  />
-                </div>
+                <p className="text-xs text-gray-500 mt-2">
+                  Demand requested by buyer:{" "}
+                  {selectedReq.quantity
+                    ? selectedReq.quantity.toLocaleString()
+                    : "0"}{" "}
+                  Kg
+                </p>
               </div>
 
-              <div>
-                <label className="block text-gray-700 font-bold mb-2">
-                  Category
-                </label>
-                <select
-                  value={newCrop.type}
-                  onChange={(e) =>
-                    setNewCrop({ ...newCrop, type: e.target.value })
-                  }
-                  className="w-full border border-gray-200 rounded-xl p-3 focus:border-agri-green focus:ring-2 focus:ring-agri-green/20 outline-none transition appearance-none cursor-pointer"
+              <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl mb-6">
+                <p className="text-sm text-blue-800 font-medium">
+                  <strong>Note: </strong> If the buyer accepts, an automatic
+                  Escrow account will be created to secure your payment upon
+                  delivery.
+                </p>
+              </div>
+
+              <div className="flex gap-4">
+                <button
+                  onClick={() => {
+                    setSelectedReq(null);
+                    setProposedQuantity("");
+                  }}
+                  className="flex-1 py-3 rounded-xl font-bold bg-gray-100 text-gray-600 hover:bg-gray-200 transition"
                 >
-                  <option value="Grains">Grains 🌾</option>
-                  <option value="Vegetables">Vegetables 🍅</option>
-                  <option value="Fruits">Fruits 🥭</option>
-                  <option value="Leafy">Leafy 🥬</option>
-                </select>
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSendProposal}
+                  className="flex-1 py-3 rounded-xl font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-md transition"
+                >
+                  Send Proposal 🚀
+                </button>
               </div>
-
-              <button
-                onClick={handleListCrop}
-                className="w-full mt-4 py-4 bg-agri-green text-white font-bold text-lg rounded-xl hover:bg-agri-dark transition shadow-lg flex items-center justify-center gap-2"
-              >
-                Publish to Market
-              </button>
             </div>
           </div>
         </div>
