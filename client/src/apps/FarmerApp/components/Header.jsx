@@ -9,6 +9,7 @@ import {
   Box,
 } from "lucide-react";
 import ProfileDropdown from "../../../components/ProfileDropdown";
+import LanguageSwitcher from "../../../components/LanguageSwitcher";
 
 export default function Header() {
   const location = useLocation();
@@ -65,6 +66,7 @@ export default function Header() {
           </nav>
 
           <div className="flex items-center gap-4">
+            <LanguageSwitcher />
             {!isLoggedIn && (
               <button
                 onClick={() => navigate("/farmer/dashboard")}

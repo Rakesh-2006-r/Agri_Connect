@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import LanguageSwitcher from "../components/LanguageSwitcher";
 
 const UserProfile = () => {
   const [user, setUser] = useState(null);
@@ -88,12 +89,15 @@ const UserProfile = () => {
           <h1 className="text-3xl font-black text-gray-900 tracking-tight flex items-center gap-3">
             <span className="text-4xl">👤</span> User Profile
           </h1>
-          <Link
-            to="/"
-            className="px-4 py-2 bg-white border border-gray-200 text-gray-600 font-bold rounded-lg hover:bg-gray-100 transition shadow-sm"
-          >
-            ← Back to Dashboards
-          </Link>
+          <div className="flex items-center gap-4">
+            <LanguageSwitcher />
+            <Link
+              to="/"
+              className="px-4 py-2 bg-white border border-gray-200 text-gray-600 font-bold rounded-lg hover:bg-gray-100 transition shadow-sm"
+            >
+              ← Back to Dashboards
+            </Link>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -222,7 +226,7 @@ const UserProfile = () => {
                   <span>📄</span> Link Aadhar/KYC
                 </h4>
                 <p className="text-sm text-gray-500 mt-1">
-                  Enhance your trust score for Escrow.
+                  Enhance your trust score for Secure Payments.
                 </p>
               </button>
 
@@ -234,7 +238,7 @@ const UserProfile = () => {
                   <span>🏦</span> Add Bank Details
                 </h4>
                 <p className="text-sm text-gray-500 mt-1">
-                  For direct Escrow disbursements.
+                  For direct disbursements.
                 </p>
               </button>
 

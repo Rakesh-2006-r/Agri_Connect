@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import LanguageSwitcher from "../components/LanguageSwitcher";
 
 export default function Auth({ isRegister }) {
   const [phone, setPhone] = useState("");
@@ -103,6 +104,9 @@ export default function Auth({ isRegister }) {
       )}
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md z-10">
+        <div className="flex justify-center mb-4">
+          <LanguageSwitcher />
+        </div>
         <h1 className="text-4xl font-extrabold text-agri-green mb-8 text-center italic">
           AgriConnect Hub
         </h1>
@@ -169,7 +173,7 @@ export default function Auth({ isRegister }) {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       className="appearance-none block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-agri-green focus:border-agri-green sm:text-lg"
-                      placeholder="e.g. Ramesh Reddy"
+                      placeholder="e.g. Pittala Rakesh"
                     />
                   </div>
                 </div>

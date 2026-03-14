@@ -10,6 +10,7 @@ const requirementSchema = new mongoose.Schema({
       farmerName: String,
       farmerPhone: String,
       proposedQuantity: Number,
+      status: { type: String, default: "PENDING" },
       createdAt: { type: Date, default: Date.now },
     },
   ],

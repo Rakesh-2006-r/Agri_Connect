@@ -137,15 +137,15 @@ export default function Footer() {
             <ul className="space-y-4">
               <li className="flex gap-3 text-sm text-gray-500 items-center">
                 <Mail className="w-4 h-4 text-agri-green flex-shrink-0" />
-                <span>support@agriplatform.com</span>
+                <span>agriconnect@gmail.com</span>
               </li>
               <li className="flex gap-3 text-sm text-gray-500 items-center">
                 <Phone className="w-4 h-4 text-agri-green flex-shrink-0" />
-                <span>+91 98765 43210</span>
+                <span>+91 9182370895</span>
               </li>
               <li className="flex gap-3 text-sm text-gray-500 items-start">
                 <MapPin className="w-4 h-4 text-agri-green flex-shrink-0 mt-0.5" />
-                <span>Krishi Bhawan, New Delhi</span>
+                <span>Hyderabad, Telangana</span>
               </li>
             </ul>
           </div>

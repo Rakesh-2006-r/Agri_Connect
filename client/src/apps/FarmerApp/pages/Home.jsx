@@ -249,7 +249,8 @@ function FeatureCard({ icon, iconBg, title, description, link }) {
   return (
     <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 hover:shadow-xl transition-all duration-300 group hover:-translate-y-1">
       <div
-        className={`w-14 h-14 ${iconBg} rounded-2xl flex items-center justify-center mb-6 border border-gray-50 group-hover:scale-110 transition-transform`}
+        translate="no"
+        className={`w-14 h-14 ${iconBg} rounded-2xl flex items-center justify-center mb-6 border border-gray-50 group-hover:scale-110 transition-transform notranslate`}
       >
         {icon}
       </div>

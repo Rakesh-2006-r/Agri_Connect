@@ -17,6 +17,9 @@ import {
   Bot,
   Lightbulb,
   Map,
+  Mic,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -90,7 +93,34 @@ const featuredExperts = [
   },
 ];
 
+// Helper to compute relative time from a date
+function timeAgo(dateStr) {
+  if (!dateStr) return "";
+  const now = new Date();
+  const then = new Date(dateStr);
+  const diffMs = now - then;
+  const diffSec = Math.floor(diffMs / 1000);
+  const diffMin = Math.floor(diffSec / 60);
+  const diffHr = Math.floor(diffMin / 60);
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay > 0) return `${diffDay} day${diffDay > 1 ? "s" : ""} ago`;
+  if (diffHr > 0) return `${diffHr} hour${diffHr > 1 ? "s" : ""} ago`;
+  if (diffMin > 0) return `${diffMin} minute${diffMin > 1 ? "s" : ""} ago`;
+  return "Just now";
+}
+
+// Helper to get initials from a name
+function getInitials(name) {
+  if (!name) return "?";
+  const parts = name.trim().split(" ");
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return name.substring(0, 2).toUpperCase();
+}
+
 export default function Community() {
+  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const currentUserName = currentUser.name || "";
+
   const [activeTab, setActiveTab] = useState("discussions");
   const [discussions, setDiscussions] = useState(initialDiscussions);
   const [newPostText, setNewPostText] = useState("");
@@ -100,6 +130,125 @@ export default function Community() {
 
   const [commentTexts, setCommentTexts] = useState({});
   const [showComments, setShowComments] = useState({});
+
+  const [recordingField, setRecordingField] = useState(null);
+  const [speakingId, setSpeakingId] = useState(null);
+  const [currentLang, setCurrentLang] = useState("en");
+
+  useEffect(() => {
+    // Check for google translate cookie
+    const match = document.cookie.match(/googtrans=\/en\/([^;]+)/);
+    if (match && match[1]) {
+      setCurrentLang(match[1]);
+    }
+
+    // Pre-load voices for TTS
+    const loadVoices = () => {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.getVoices();
+      }
+    };
+    loadVoices();
+    if (window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+  }, []);
+
+  const startListening = (fieldId, setFn) => {
+    if (recordingField) return;
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert("Speech recognition is not supported in this browser.");
+      return;
+    }
+    const recognition = new SpeechRecognition();
+
+    const langMap = {
+      en: "en-IN",
+      hi: "hi-IN",
+      te: "te-IN",
+      ta: "ta-IN",
+      ml: "ml-IN",
+      kn: "kn-IN",
+      mr: "mr-IN",
+      bn: "bn-IN",
+      gu: "gu-IN",
+    };
+    recognition.lang = langMap[currentLang] || "en-IN";
+    recognition.interimResults = true;
+
+    recognition.onstart = () => setRecordingField(fieldId);
+    recognition.onerror = (event) => {
+      if (event.error !== "no-speech") console.error(event.error);
+      setRecordingField(null);
+    };
+    recognition.onend = () => setRecordingField(null);
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results)
+        .map((result) => result[0].transcript)
+        .join("");
+      setFn(transcript);
+    };
+    recognition.start();
+  };
+
+  const handleTextToSpeech = (text, id) => {
+    if (!("speechSynthesis" in window)) {
+      alert("Your browser does not support text to speech.");
+      return;
+    }
+    if (speakingId === id) {
+      window.speechSynthesis.cancel();
+      setSpeakingId(null);
+      return;
+    }
+    window.speechSynthesis.cancel();
+
+    // Clean markdown for better TTS
+    const cleanText = text
+      .replace(/[*_#]/g, "")
+      .replace(/\[.*?\]\(.*?\)/g, "")
+      .replace(/`{1,3}[\s\S]*?`{1,3}/g, "")
+      .replace(/[^\w\s\u0900-\u0D7F.?!,]/gu, " ")
+      .trim();
+
+    if (!cleanText) return;
+
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+
+    // Pick a voice that matches the language
+    const voices = window.speechSynthesis.getVoices();
+    const voiceLangMap = {
+      en: ["en-IN", "en-GB", "en-US"],
+      hi: ["hi-IN", "hi"],
+      te: ["te-IN", "te"],
+      ta: ["ta-IN", "ta"],
+      ml: ["ml-IN", "ml"],
+      kn: ["kn-IN", "kn"],
+      mr: ["mr-IN", "mr"],
+      bn: ["bn-IN", "bn"],
+      gu: ["gu-IN", "gu"],
+    };
+
+    const targetLangs = voiceLangMap[currentLang] || ["en-IN"];
+    const matchedVoice = voices.find((v) =>
+      targetLangs.some((lang) =>
+        v.lang.toLowerCase().startsWith(lang.toLowerCase())
+      )
+    );
+
+    if (matchedVoice) {
+      utterance.voice = matchedVoice;
+    }
+    utterance.lang = targetLangs[0];
+    utterance.rate = 0.9;
+
+    utterance.onend = () => setSpeakingId(null);
+    utterance.onerror = () => setSpeakingId(null);
+    setSpeakingId(id);
+    window.speechSynthesis.speak(utterance);
+  };
 
   useEffect(() => {
     fetchDiscussions();
@@ -111,7 +260,13 @@ export default function Community() {
       if (res.ok) {
         const data = await res.json();
         if (data.length > 0) {
-          setDiscussions(data.map((d) => ({ ...d, id: d._id || d.id })));
+          setDiscussions(
+            data.map((d) => ({
+              ...d,
+              id: d._id || d.id,
+              time: d.createdAt ? timeAgo(d.createdAt) : (d.time || ""),
+            }))
+          );
         }
       }
     } catch (error) {
@@ -162,19 +317,22 @@ export default function Community() {
     if (!text || !text.trim()) return;
 
     try {
-      const res = await fetch(
-        `${import.meta.env.VITE_BACK_END}/discussions/${postId}/comment`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
+        const user = JSON.parse(localStorage.getItem("user") || "{}");
+        const userName = user.name || "Farmer";
+
+        const res = await fetch(
+          `${import.meta.env.VITE_BACK_END}/discussions/${postId}/comment`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              text,
+              author: userName,
+            }),
           },
-          body: JSON.stringify({
-            text,
-            author: "You",
-          }),
-        },
-      );
+        );
 
       if (res.ok) {
         const data = await res.json();
@@ -256,11 +414,15 @@ export default function Community() {
   const handlePost = async () => {
     if (!newPostText.trim() || isGenerating) return;
 
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    const userName = user.name || "Farmer";
+    const userLocation = user.location || user.village || user.city || "India";
+
     const userPost = {
-      author: "You",
-      avatar: "You",
-      role: "Farmer",
-      location: "Your Farm",
+      author: userName,
+      avatar: userName,
+      role: user.role || "Farmer",
+      location: userLocation,
       title: "Community Inquiry",
       preview: newPostText,
       tags: ["General"],
@@ -272,7 +434,7 @@ export default function Community() {
     setIsGenerating(true);
     setShowInputBox(false);
 
-    let savedPost = { ...userPost, id: Date.now(), isAiLoading: true };
+    let savedPost = { ...userPost, id: Date.now(), isAiLoading: true, time: "Just now" };
 
     try {
       // Create local DB entry first
@@ -288,7 +450,7 @@ export default function Community() {
       );
       if (dbRes.ok) {
         const dbData = await dbRes.json();
-        savedPost = { ...dbData, id: dbData._id, isAiLoading: true };
+        savedPost = { ...dbData, id: dbData._id, isAiLoading: true, time: "Just now" };
       }
       setDiscussions([savedPost, ...discussions]);
     } catch (e) {
@@ -544,10 +706,18 @@ export default function Community() {
                   value={newPostText}
                   onChange={(e) => setNewPostText(e.target.value)}
                   placeholder="Describe your farming issue, post a question about crops, weather, or pricing..."
-                  className="w-full bg-gray-50 border border-gray-200 rounded-2xl py-4 px-5 pr-14 outline-none focus:ring-2 focus:ring-agri-green/30 focus:border-agri-green transition-all resize-none font-medium"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-2xl py-4 px-5 pr-24 outline-none focus:ring-2 focus:ring-agri-green/30 focus:border-agri-green transition-all resize-none font-medium"
                   rows={3}
                   disabled={isGenerating}
                 />
+                <button
+                  type="button"
+                  onClick={() => startListening("post", setNewPostText)}
+                  className={`absolute bottom-3 right-14 w-10 h-10 rounded-xl flex items-center justify-center transition shadow-sm border ${recordingField === "post" ? "bg-red-50 text-red-500 border-red-200 animate-pulse" : "bg-white text-gray-500 border-gray-200 hover:text-agri-green hover:border-agri-green"}`}
+                  title="Speech to Text"
+                >
+                  <Mic className="w-5 h-5" />
+                </button>
                 <button
                   onClick={handlePost}
                   disabled={!newPostText.trim() || isGenerating}
@@ -627,11 +797,16 @@ export default function Community() {
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex items-center gap-3">
                         <div className="w-12 h-12 rounded-full bg-gradient-to-br from-green-100 to-green-200 flex items-center justify-center font-black text-green-700 border-2 border-white shadow-sm">
-                          {post.avatar.substring(0, 2)}
+                          {getInitials(post.author)}
                         </div>
                         <div>
                           <h4 className="font-bold text-gray-900 group-hover:text-agri-green transition-colors flex items-center gap-2">
                             {post.author}
+                            {currentUserName && post.author === currentUserName && (
+                              <span className="text-xs font-bold text-white bg-agri-green px-2 py-0.5 rounded-full">
+                                You
+                              </span>
+                            )}
                             {post.id === 2 && (
                               <Award className="w-4 h-4 text-blue-500 fill-blue-500/20" />
                             )}
@@ -642,10 +817,14 @@ export default function Community() {
                             <span className="flex items-center gap-0.5">
                               <MapPin className="w-3 h-3" /> {post.location}
                             </span>
-                            <span className="w-1 h-1 rounded-full bg-gray-300"></span>
-                            <span className="flex items-center gap-0.5">
-                              <Clock className="w-3 h-3" /> {post.time}
-                            </span>
+                            {post.time && (
+                              <>
+                                <span className="w-1 h-1 rounded-full bg-gray-300"></span>
+                                <span className="flex items-center gap-0.5">
+                                  <Clock className="w-3 h-3" /> {post.time}
+                                </span>
+                              </>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -658,11 +837,9 @@ export default function Community() {
 
                     {/* Post Content */}
                     <div className="mb-4">
-                      {post.author !== "You" && (
-                        <h3 className="font-bold text-lg text-gray-900 mb-2 leading-snug">
-                          {post.title}
-                        </h3>
-                      )}
+                      <h3 className="font-bold text-lg text-gray-900 mb-2 leading-snug">
+                        {post.title}
+                      </h3>
                       <p className="text-gray-600 text-sm leading-relaxed">
                         {post.preview}
                       </p>
@@ -686,8 +863,19 @@ export default function Community() {
                         <div className="absolute -left-3 top-4 w-6 h-6 rounded-full bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center text-white border-2 border-white shadow-sm z-10">
                           <Bot className="w-3 h-3" />
                         </div>
-                        <div className="flex items-center gap-2 text-xs font-bold text-purple-700 uppercase tracking-widest mb-2">
-                          <Sparkles className="w-3.5 h-3.5" /> Auto-Expert Reply
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2 text-xs font-bold text-purple-700 uppercase tracking-widest">
+                            <Sparkles className="w-3.5 h-3.5" /> Auto-Expert Reply
+                          </div>
+                          {!post.isAiLoading && post.aiResponse && (
+                            <button
+                              onClick={() => handleTextToSpeech(post.aiResponse, `post-${post.id}`)}
+                              className="bg-white p-1.5 rounded-lg border border-purple-100 text-purple-600 hover:bg-purple-100 transition shadow-sm"
+                              title="Listen to AI Response"
+                            >
+                              {speakingId === `post-${post.id}` ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                            </button>
+                          )}
                         </div>
                         {post.isAiLoading ? (
                           <div className="flex items-center gap-2 text-sm font-medium text-gray-500">
@@ -784,6 +972,16 @@ export default function Community() {
                             <Share2 className="w-4 h-4" />
                           </div>
                           <span className="hidden sm:inline">Share</span>
+                        </button>
+                        <button
+                          onClick={() => handleTextToSpeech(post.preview, `post-tts-${post.id}`)}
+                          className={`flex items-center gap-2 font-bold text-sm transition-all ${speakingId === `post-tts-${post.id}` ? "text-purple-600 animate-pulse" : "text-gray-500 hover:text-purple-600"}`}
+                          title="Listen to Post"
+                        >
+                          <div className={`p-1.5 rounded-full transition-colors ${speakingId === `post-tts-${post.id}` ? "bg-purple-100" : "hover:bg-purple-50"}`}>
+                            {speakingId === `post-tts-${post.id}` ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                          </div>
+                          <span className="hidden sm:inline">Listen</span>
                         </button>
                       </div>
                       <button className="text-agri-green font-bold text-sm flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -900,8 +1098,17 @@ export default function Community() {
                         }`}
                       >
                         {msg.role === "ai" && (
-                          <div className="flex items-center gap-2 text-xs font-bold text-blue-600 uppercase tracking-widest mb-2 border-b border-gray-50 pb-2">
-                            <Bot className="w-3.5 h-3.5" /> AI Expert
+                          <div className="flex items-center justify-between text-xs font-bold text-blue-600 uppercase tracking-widest mb-2 border-b border-gray-50 pb-2">
+                            <div className="flex items-center gap-2">
+                              <Bot className="w-3.5 h-3.5" /> AI Expert
+                            </div>
+                            <button
+                              onClick={() => handleTextToSpeech(msg.text, `msg-${idx}`)}
+                              className="text-blue-500 hover:text-blue-700 bg-blue-50 p-1 rounded-md hover:bg-blue-100 transition"
+                              title="Listen"
+                            >
+                              {speakingId === `msg-${idx}` ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                            </button>
                           </div>
                         )}
                         <div className="text-sm font-medium leading-relaxed mt-1 overflow-x-auto">
@@ -992,9 +1199,17 @@ export default function Community() {
                       value={expertChatInput}
                       onChange={(e) => setExpertChatInput(e.target.value)}
                       placeholder="Type your question here..."
-                      className="w-full bg-gray-50 border border-gray-200 rounded-2xl py-3.5 pl-5 pr-14 text-sm font-medium text-gray-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                      className="w-full bg-gray-50 border border-gray-200 rounded-2xl py-3.5 pl-5 pr-24 text-sm font-medium text-gray-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
                       disabled={isExpertSending}
                     />
+                    <button
+                      type="button"
+                      onClick={() => startListening("expertchat", setExpertChatInput)}
+                      className={`absolute right-14 w-10 h-10 rounded-xl flex items-center justify-center transition shadow-sm border ${recordingField === "expertchat" ? "bg-red-50 text-red-500 border-red-200 animate-pulse" : "bg-white text-gray-500 border-gray-200 hover:text-blue-600 hover:border-blue-300"}`}
+                      title="Speech to Text"
+                    >
+                      <Mic className="w-4 h-4" />
+                    </button>
                     <button
                       type="submit"
                       disabled={!expertChatInput.trim() || isExpertSending}

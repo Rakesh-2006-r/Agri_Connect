@@ -50,13 +50,13 @@ const Bank = () => {
               Link Bank Account
             </h2>
             <p className="text-green-100 font-medium relative z-10">
-              Escrow Direct Disbursements
+              Direct Disbursements
             </p>
           </div>
 
           <div className="p-8 space-y-5 bg-white">
             <p className="text-gray-500 text-sm font-medium mb-6">
-              Escrow funds from successful drone deliveries and enterprise
+              Funds from successful drone deliveries and enterprise
               auctions are released instantly to this verified bank account with
               zero middlemen fees.
             </p>

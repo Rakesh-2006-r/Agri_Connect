@@ -1,57 +1,8 @@
 import React, { useState, useEffect } from "react";
 import ProfileDropdown from "../../components/ProfileDropdown";
-import { MapPin, TrendingUp, RefreshCw } from "lucide-react";
-
-const statePrices = {
-  Telangana: [
-    { crop: "Cotton", market: "Warangal", price: "₹7,200/q" },
-    { crop: "Rice", market: "Nizamabad", price: "₹2,100/q" },
-    { crop: "Maize", market: "Khammam", price: "₹2,300/q" },
-    { crop: "Chilli", market: "Khammam", price: "₹18,500/q" },
-    { crop: "Turmeric", market: "Nizamabad", price: "₹7,800/q" },
-    { crop: "Groundnut", market: "Mahabubnagar", price: "₹6,000/q" },
-  ],
-  "Andhra Pradesh": [
-    { crop: "Rice", market: "Guntur", price: "₹2,050/q" },
-    { crop: "Chilli", market: "Guntur", price: "₹22,000/q" },
-    { crop: "Mango", market: "Vijayawada", price: "₹4,500/q" },
-    { crop: "Cotton", market: "Kurnool", price: "₹7,000/q" },
-    { crop: "Tobacco", market: "Prakasam", price: "₹14,000/q" },
-    { crop: "Turmeric", market: "Duggirala", price: "₹7,600/q" },
-  ],
-  Maharashtra: [
-    { crop: "Onion", market: "Lasalgaon", price: "₹1,800/q" },
-    { crop: "Soybean", market: "Latur", price: "₹4,800/q" },
-    { crop: "Cotton", market: "Amravati", price: "₹7,100/q" },
-    { crop: "Turmeric", market: "Sangli", price: "₹8,000/q" },
-    { crop: "Pomegranate", market: "Nashik", price: "₹12,000/q" },
-    { crop: "Sugarcane", market: "Pune", price: "₹380/q" },
-  ],
-  Punjab: [
-    { crop: "Wheat", market: "Ludhiana", price: "₹2,600/q" },
-    { crop: "Rice (Basmati)", market: "Amritsar", price: "₹3,200/q" },
-    { crop: "Mustard", market: "Bhatinda", price: "₹5,200/q" },
-    { crop: "Cotton", market: "Mansa", price: "₹6,900/q" },
-    { crop: "Potato", market: "Jalandhar", price: "₹1,400/q" },
-    { crop: "Maize", market: "Hoshiarpur", price: "₹2,100/q" },
-  ],
-  "Uttar Pradesh": [
-    { crop: "Sugarcane", market: "Muzaffarnagar", price: "₹360/q" },
-    { crop: "Wheat", market: "Agra", price: "₹2,400/q" },
-    { crop: "Potato", market: "Kanpur", price: "₹1,200/q" },
-    { crop: "Mustard", market: "Aligarh", price: "₹5,100/q" },
-    { crop: "Mango", market: "Lucknow", price: "₹4,000/q" },
-    { crop: "Rice", market: "Varanasi", price: "₹2,000/q" },
-  ],
-  Gujarat: [
-    { crop: "Groundnut", market: "Rajkot", price: "₹6,200/q" },
-    { crop: "Cotton", market: "Ahmedabad", price: "₹7,400/q" },
-    { crop: "Cumin", market: "Unjha", price: "₹24,000/q" },
-    { crop: "Castor Seed", market: "Mehsana", price: "₹5,800/q" },
-    { crop: "Sesame", market: "Amreli", price: "₹11,000/q" },
-    { crop: "Onion", market: "Bhavnagar", price: "₹1,900/q" },
-  ],
-};
+import LanguageSwitcher from "../../components/LanguageSwitcher";
+import { Link } from "react-router-dom";
+import { MapPin, TrendingUp, RefreshCw, Snowflake, X, Loader2, AlertCircle, Package, Clock } from "lucide-react";
 
 const EnterpriseDashboard = () => {
   const [bids, setBids] = useState({ wheat: 24.5, mangoes: 110.0 });
@@ -62,8 +13,21 @@ const EnterpriseDashboard = () => {
   const [isPosting, setIsPosting] = useState(false);
   const [activeReqs, setActiveReqs] = useState([]);
 
-  const [selectedState, setSelectedState] = useState("Telangana");
+  const [selectedState, setSelectedState] = useState("All India");
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [livePrices, setLivePrices] = useState([]);
+  const [pricesLoading, setPricesLoading] = useState(true);
+  const [pricesError, setPricesError] = useState(null);
+
+  const [showAddColdStorageModal, setShowAddColdStorageModal] = useState(false);
+  const [newColdStorage, setNewColdStorage] = useState({
+    name: "",
+    state: "Telangana",
+    city: "",
+    address: "",
+    contact: "",
+    capacity: "",
+  });
 
   const fetchActiveReqs = async () => {
     try {
@@ -77,12 +41,43 @@ const EnterpriseDashboard = () => {
     }
   };
 
+  const fetchPricesByState = async (state) => {
+    setPricesLoading(true);
+    setPricesError(null);
+    try {
+      const params = new URLSearchParams();
+      if (state && state !== "All India") params.append("state", state);
+
+      const url = params.toString() ? `${import.meta.env.VITE_BACK_END}/mandi?${params.toString()}` : `${import.meta.env.VITE_BACK_END}/mandi`;
+      const response = await fetch(url);
+      
+      if (!response.ok) throw new Error(`Server error ${response.status}`);
+      const result = await response.json();
+
+      if (result.success && result.records && result.records.length > 0) {
+        setLivePrices(result.records);
+      } else {
+        setLivePrices([]);
+        setPricesError("No active market data found for this region today.");
+      }
+    } catch (error) {
+      console.error("Error fetching prices:", error);
+      setPricesError("Failed to fetch live prices.");
+    } finally {
+      setPricesLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchActiveReqs();
     // Poll every 10 seconds for real-time vibe
     const interval = setInterval(fetchActiveReqs, 10000);
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    fetchPricesByState(selectedState);
+  }, [selectedState]);
 
   const handlePostRequirement = async (e) => {
     e.preventDefault();
@@ -125,6 +120,32 @@ const EnterpriseDashboard = () => {
     alert(`Successfully placed bid of ₹${newBid} for ${crop}!`);
   };
 
+  const handleAddColdStorage = (e) => {
+    e.preventDefault();
+    if (!newColdStorage.name || !newColdStorage.city || !newColdStorage.capacity) return;
+    
+    const stored = JSON.parse(localStorage.getItem("enterpriseColdStorages") || "[]");
+    const newEntry = {
+      ...newColdStorage,
+      id: Date.now(),
+      type: "Enterprise Operated",
+    };
+    
+    localStorage.setItem("enterpriseColdStorages", JSON.stringify([...stored, newEntry]));
+    setShowAddColdStorageModal(false);
+    setNewColdStorage({
+      name: "",
+      state: "Telangana",
+      city: "",
+      address: "",
+      contact: "",
+      capacity: "",
+    });
+    alert("Cold Storage successfully published to the Farmer App!");
+  };
+
+  const availableStates = ["All India", "Telangana", "Andhra Pradesh", "Maharashtra", "Punjab", "Uttar Pradesh", "Gujarat", "Haryana", "Karnataka", "Tamil Nadu", "Rajasthan"];
+
   return (
     <div className="min-h-screen bg-gray-50 p-8 flex flex-col items-center font-sans">
       <div className="w-full max-w-7xl mb-10 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
@@ -136,7 +157,25 @@ const EnterpriseDashboard = () => {
             AI-Driven Bulk Purchasing & Contract Farming Dashboard
           </p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 flex-wrap justify-end">
+          <Link
+            to="/enterprise/my-appointments"
+            className="bg-white border border-gray-200 px-5 py-3 rounded-xl text-gray-700 font-bold hover:bg-gray-50 transition shadow-sm flex items-center gap-2"
+          >
+            <Clock className="w-5 h-5 text-indigo-600" /> Appointments
+          </Link>
+          <Link
+            to="/enterprise/fertilizers"
+            className="bg-white border border-gray-200 px-5 py-3 rounded-xl text-gray-700 font-bold hover:bg-gray-50 transition shadow-sm flex items-center gap-2"
+          >
+            <Package className="w-5 h-5 text-yellow-600" /> Fertilizers
+          </Link>
+          <button
+            onClick={() => setShowAddColdStorageModal(true)}
+            className="bg-gradient-to-r from-cyan-600 to-blue-600 px-5 py-3 rounded-xl text-white font-bold hover:from-cyan-700 hover:to-blue-700 transition shadow-md flex items-center gap-2"
+          >
+            <Snowflake className="w-5 h-5" /> Add Cold Storage
+          </button>
           <div className="bg-white px-6 py-3 rounded-xl shadow-sm border-l-4 border-agri-green flex items-center gap-4 hover:shadow-md transition hidden sm:flex">
             <span className="text-gray-400 font-bold text-xs tracking-wider">
               LIVE MARKET DEMAND
@@ -145,13 +184,21 @@ const EnterpriseDashboard = () => {
               +12% Wheat (Local)
             </span>
           </div>
+          <LanguageSwitcher />
           <ProfileDropdown />
         </div>
       </div>
 
       <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Main Analytics Chart Area -> Replaced with Live Crop Prices */}
-        <div className="lg:col-span-2 bg-white rounded-3xl shadow-sm border border-gray-100 p-8 flex flex-col hover:shadow-lg transition">
+        <div className="lg:col-span-2 bg-white rounded-3xl shadow-sm border border-gray-100 p-8 flex flex-col hover:shadow-lg transition relative min-h-[500px]">
+          {pricesLoading && (
+            <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-10 flex flex-col items-center justify-center gap-3 rounded-3xl">
+              <Loader2 className="w-10 h-10 text-agri-green animate-spin" />
+              <p className="font-bold text-gray-500">Updating Live Prices...</p>
+            </div>
+          )}
+          
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
               <span className="text-2xl">🌍</span> Live India Market Prices
@@ -159,6 +206,7 @@ const EnterpriseDashboard = () => {
             <div className="flex items-center gap-4">
               <button
                 onClick={() => {
+                  fetchPricesByState(selectedState);
                   setIsRefreshing(true);
                   setTimeout(() => setIsRefreshing(false), 1000);
                 }}
@@ -173,7 +221,7 @@ const EnterpriseDashboard = () => {
                 onChange={(e) => setSelectedState(e.target.value)}
                 className="border-2 border-gray-100 rounded-lg p-2 font-bold text-sm text-gray-800 bg-gray-50 focus:outline-none focus:border-agri-green cursor-pointer"
               >
-                {Object.keys(statePrices).map((state) => (
+                {availableStates.map((state) => (
                   <option key={state} value={state}>
                     {state}
                   </option>
@@ -182,40 +230,55 @@ const EnterpriseDashboard = () => {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto pr-2">
+          <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
+            {pricesError && (
+              <div className="bg-red-50 border border-red-100 rounded-2xl p-4 mb-4 flex items-center gap-3 text-red-700">
+                <AlertCircle className="w-5 h-5" />
+                <span className="font-medium">{pricesError}</span>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {statePrices[selectedState].map((item, idx) => (
-                <div
-                  key={idx}
-                  className="bg-gray-50 border border-gray-100 rounded-2xl p-5 flex flex-col hover:border-agri-green/50 hover:bg-green-50/30 transition group shadow-sm"
-                >
-                  <div className="flex justify-between items-start mb-3">
-                    <span className="font-black text-gray-900 text-lg">
-                      {item.crop}
-                    </span>
-                    <span className="text-agri-green font-black text-xl">
-                      {item.price}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-1.5 text-gray-500 text-sm font-medium">
-                      <MapPin className="w-4 h-4 text-blue-500" />
-                      {item.market} APMC
+              {livePrices.length > 0 ? (
+                livePrices.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-gray-50 border border-gray-100 rounded-2xl p-5 flex flex-col hover:border-agri-green/50 hover:bg-green-50/30 transition group shadow-sm"
+                  >
+                    <div className="flex justify-between items-start mb-3">
+                      <span className="font-black text-gray-900 text-base leading-tight">
+                        {item.crop}
+                        <span className="block text-[10px] text-gray-400 font-bold uppercase tracking-wider mt-1">{item.variety}</span>
+                      </span>
+                      <span className="text-agri-green font-black text-lg">
+                        ₹{item.avg}/q
+                      </span>
                     </div>
-                    <div className="flex items-center gap-1 text-[10px] font-bold text-green-700 bg-green-100 px-2 py-1 rounded-md border border-green-200 uppercase tracking-widest">
-                      <TrendingUp className="w-3 h-3" /> Live
+                    <div className="flex justify-between items-center mt-auto">
+                      <div className="flex items-center gap-1.5 text-gray-500 text-[10px] font-bold uppercase tracking-tight">
+                        <MapPin className="w-3.5 h-3.5 text-blue-500" />
+                        {item.market} ({item.district})
+                      </div>
+                      <div className="flex items-center gap-1 text-[9px] font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded-md border border-green-200 uppercase tracking-widest">
+                        <TrendingUp className="w-2.5 h-2.5" /> LIVE
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))
+              ) : (
+                !pricesLoading && (
+                  <div className="col-span-2 py-12 text-center text-gray-400 font-bold italic">
+                    No active market data found for this region today.
+                  </div>
+                )
+              )}
             </div>
 
             <div className="mt-6 flex justify-between items-center bg-blue-50/50 p-4 rounded-xl border border-blue-100">
-              <p className="text-xs font-bold text-blue-800 flex items-center gap-2">
-                <span className="animate-pulse">📡</span> Live connection to
-                APMC Mandis
+              <p className="text-[10px] font-bold text-blue-800 flex items-center gap-2 uppercase tracking-wider">
+                <span className="animate-pulse">📡</span> Connected to Govt. Mandi Data.gov.in
               </p>
-              <span className="text-xs text-gray-500 font-medium">
+              <span className="text-[10px] text-gray-500 font-bold uppercase">
                 Last updated: Just now
               </span>
             </div>
@@ -273,12 +336,12 @@ const EnterpriseDashboard = () => {
                         <button
                           onClick={() =>
                             alert(
-                              `Escrow Proposal intent sent to ${resp.farmerName} for ${req.cropName}!`,
+                              `Contract Proposal intent sent to ${resp.farmerName} for ${req.cropName}!`,
                             )
                           }
                           className="w-full bg-agri-green/10 text-agri-dark font-bold text-xs py-2 rounded-lg hover:bg-agri-green hover:text-white transition"
                         >
-                          Initiate Contract & Escrow
+                          Initiate Contract & Payment
                         </button>
                       </div>
                     ))
@@ -464,6 +527,111 @@ const EnterpriseDashboard = () => {
           </table>
         </div>
       </div>
+
+      {/* Add Cold Storage Modal */}
+      {showAddColdStorageModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity"
+            onClick={() => setShowAddColdStorageModal(false)}
+          ></div>
+          <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="bg-gradient-to-r from-cyan-600 to-blue-700 p-6 flex justify-between items-center text-white">
+              <h3 className="text-xl font-black flex items-center gap-2">
+                <Snowflake className="w-6 h-6" /> Publish Cold Storage Facility
+              </h3>
+              <button
+                onClick={() => setShowAddColdStorageModal(false)}
+                className="text-white/80 hover:text-white p-2 rounded-full hover:bg-white/10 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="p-6">
+              <form onSubmit={handleAddColdStorage} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Facility Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={newColdStorage.name}
+                    onChange={(e) => setNewColdStorage({ ...newColdStorage, name: e.target.value })}
+                    className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 outline-none"
+                    placeholder="e.g. AgriTech Storage"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-1">State</label>
+                    <select
+                      value={newColdStorage.state}
+                      onChange={(e) => setNewColdStorage({ ...newColdStorage, state: e.target.value })}
+                      className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 outline-none"
+                    >
+                      {availableStates.map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-1">City</label>
+                    <input
+                      type="text"
+                      required
+                      value={newColdStorage.city}
+                      onChange={(e) => setNewColdStorage({ ...newColdStorage, city: e.target.value })}
+                      className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 outline-none"
+                      placeholder="e.g. Hyderabad"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Total Capacity (MT)</label>
+                  <input
+                    type="text"
+                    required
+                    value={newColdStorage.capacity}
+                    onChange={(e) => setNewColdStorage({ ...newColdStorage, capacity: e.target.value })}
+                    className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 outline-none"
+                    placeholder="e.g. 15000 MT"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Local Address</label>
+                  <input
+                    type="text"
+                    required
+                    value={newColdStorage.address}
+                    onChange={(e) => setNewColdStorage({ ...newColdStorage, address: e.target.value })}
+                    className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 outline-none"
+                    placeholder="e.g. Plot 45, Phase 2 Industrial Area"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Contact Details</label>
+                  <input
+                    type="text"
+                    required
+                    value={newColdStorage.contact}
+                    onChange={(e) => setNewColdStorage({ ...newColdStorage, contact: e.target.value })}
+                    className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 outline-none"
+                    placeholder="e.g. 9988776655"
+                  />
+                </div>
+                <div className="pt-4">
+                  <button
+                    type="submit"
+                    className="w-full bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white font-bold py-3 px-6 rounded-xl transition shadow-md flex justify-center items-center gap-2"
+                  >
+                    Publish to Farmer App
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

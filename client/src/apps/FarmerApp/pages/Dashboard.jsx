@@ -34,11 +34,8 @@ export default function Dashboard() {
 
       <div className="flex justify-between items-end mb-6">
         <h2 className="text-2xl font-black text-gray-900 tracking-tight">
-          Explore AI Modules
+          Explore Modules
         </h2>
-        <span className="bg-purple-100 text-purple-700 font-bold text-xs uppercase px-3 py-1 rounded-full tracking-widest border border-purple-200">
-          ✨ Gemini Predictors
-        </span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
@@ -75,7 +72,7 @@ export default function Dashboard() {
           color="bg-teal-500"
           title="Mandi Price Forecaster"
           description="Track & predict live rates"
-          link="/farmer/ai/market-prediction"
+          link="/farmer/mandi"
         />
         <ModuleCard
           icon="📖"
@@ -95,8 +92,8 @@ export default function Dashboard() {
           icon="💬"
           color="bg-pink-500"
           title="Community Insights"
-          description="AI-summarized farmer talk"
-          link="/farmer/ai/community"
+          description="Connect with fellow farmers"
+          link="/farmer/community"
         />
       </div>
     </div>
@@ -113,7 +110,8 @@ function ModuleCard({ icon, color, title, description, link }) {
         <div className="absolute top-3 right-3 w-2 h-2 rounded-full bg-purple-500 animate-pulse shadow-[0_0_8px_rgb(168,85,247)]"></div>
       )}
       <div
-        className={`w-16 h-16 ${color} rounded-2xl flex items-center justify-center text-2xl text-white font-bold mb-4 shadow-md group-hover:scale-110 transition-transform`}
+        translate="no"
+        className={`w-16 h-16 ${color} rounded-2xl flex items-center justify-center text-2xl text-white font-bold mb-4 shadow-md group-hover:scale-110 transition-transform notranslate`}
       >
         {icon}
       </div>

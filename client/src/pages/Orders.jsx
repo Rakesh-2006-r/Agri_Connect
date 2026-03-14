@@ -39,7 +39,7 @@ const Orders = () => {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-black text-gray-900 tracking-tight flex items-center gap-3">
-              <span className="text-4xl">📦</span> My Orders & Escrow
+              <span className="text-4xl">📦</span> My Orders
             </h1>
             <p className="text-gray-500 font-medium mt-1">
               Track your active deliveries and past purchases.
@@ -106,7 +106,7 @@ const Orders = () => {
                           <p className="text-agri-green font-bold text-lg mt-1">
                             ₹{order.amount}{" "}
                             <span className="text-sm text-gray-500 font-medium">
-                              secured in Escrow
+                              secured in contract
                             </span>
                           </p>
                         </div>
@@ -149,7 +149,7 @@ const Orders = () => {
                       </div>
 
                       <button className="w-full mt-4 py-3 bg-white border-2 border-agri-green text-agri-green font-bold rounded-xl hover:bg-agri-green hover:text-white transition group">
-                        Confirm Delivery & Release Escrow →
+                        Confirm Delivery & Release Funds →
                       </button>
                     </div>
                   ))

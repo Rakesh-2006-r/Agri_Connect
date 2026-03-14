@@ -6,6 +6,8 @@ import FarmerApp from "./apps/FarmerApp";
 import ConsumerApp from "./apps/ConsumerApp";
 import MeeSevaDashboard from "./apps/MeeSevaDashboard";
 import EnterpriseDashboard from "./apps/EnterpriseDashboard";
+import EnterpriseMyAppointments from "./apps/EnterpriseDashboard/MyAppointments";
+import EnterpriseFertilizerDealer from "./apps/EnterpriseDashboard/FertilizerDealer";
 import AdminDashboard from "./apps/AdminDashboard";
 import Auth from "./pages/Auth";
 import UserProfile from "./pages/UserProfile";
@@ -13,6 +15,8 @@ import Payment from "./pages/Payment";
 import Orders from "./pages/Orders";
 import KYC from "./pages/KYC";
 import Bank from "./pages/Bank";
+import LanguageSwitcher from "./components/LanguageSwitcher";
+import GlobalVoiceAssistant from "./components/GlobalVoiceAssistant";
 
 // Simple wrappers to keep structure
 const FarmerLayout = ({ children }) => (
@@ -32,6 +36,30 @@ const AdminLayout = ({ children }) => (
 );
 
 function App() {
+  const [isLoggedIn, setIsLoggedIn] = React.useState(!!localStorage.getItem("token"));
+  const [user, setUser] = React.useState(
+    localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")) : null
+  );
+
+  React.useEffect(() => {
+    const checkAuth = () => {
+      setIsLoggedIn(!!localStorage.getItem("token"));
+      setUser(
+        localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")) : null
+      );
+    };
+    window.addEventListener("storage", checkAuth);
+    return () => window.removeEventListener("storage", checkAuth);
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    setIsLoggedIn(false);
+    setUser(null);
+    window.location.href = "/";
+  };
+
   return (
     <BrowserRouter>
       <div className="App">
@@ -49,25 +77,39 @@ function App() {
             element={
               <div className="min-h-screen bg-gray-50 flex flex-col p-4 relative font-sans">
                 {/* Auth Navigation */}
-                <div className="absolute top-4 right-4 flex space-x-4 z-10">
-                  <Link
-                    to="/profile"
-                    className="px-5 py-2 text-gray-700 font-bold hover:text-agri-dark transition bg-white border border-gray-200 rounded-lg shadow-sm"
-                  >
-                    My Profile
-                  </Link>
-                  <Link
-                    to="/login"
-                    className="px-5 py-2 text-agri-green font-bold hover:text-agri-dark transition"
-                  >
-                    Login
-                  </Link>
-                  <Link
-                    to="/register"
-                    className="px-5 py-2 bg-agri-green text-white font-bold rounded-lg hover:bg-agri-dark transition shadow-lg transform hover:-translate-y-1"
-                  >
-                    Register Account
-                  </Link>
+                <div className="absolute top-4 right-4 flex space-x-4 z-10 items-center">
+                  <LanguageSwitcher />
+                  {isLoggedIn ? (
+                    <>
+                      <Link
+                        to="/profile"
+                        className="px-5 py-2 text-gray-700 font-bold hover:text-agri-dark transition bg-white border border-gray-200 rounded-lg shadow-sm"
+                      >
+                        My Profile
+                      </Link>
+                      <button
+                        onClick={handleLogout}
+                        className="px-5 py-2 bg-red-500 text-white font-bold rounded-lg hover:bg-red-600 transition shadow-lg transform hover:-translate-y-1"
+                      >
+                        Logout
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <Link
+                        to="/login"
+                        className="px-5 py-2 text-agri-green font-bold hover:text-agri-dark transition"
+                      >
+                        Login
+                      </Link>
+                      <Link
+                        to="/register"
+                        className="px-5 py-2 bg-agri-green text-white font-bold rounded-lg hover:bg-agri-dark transition shadow-lg transform hover:-translate-y-1"
+                      >
+                        Register Account
+                      </Link>
+                    </>
+                  )}
                 </div>
 
                 <div className="flex-1 flex flex-col items-center justify-center py-12">
@@ -85,27 +127,32 @@ function App() {
                         <span>📤</span> Supply Side: Sell Crops
                       </h3>
 
-                      <Link
-                        to="/farmer"
-                        className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4 hover:shadow-xl hover:border-green-500 transition transform hover:-translate-y-1 group"
-                      >
-                        <div className="text-5xl group-hover:scale-110 transition duration-300">
-                          👨‍🌾
-                        </div>
-                        <div>
-                          <h2 className="font-bold text-2xl text-gray-900 mb-1">
-                            Farmer Role
-                          </h2>
-                          <div className="text-sm text-green-600 font-bold mb-2">
-                            Sell Crops Directly
+                      {user?.role !== "ENTERPRISE" && (
+                        <Link
+                          to="/farmer"
+                          className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4 hover:shadow-xl hover:border-green-500 transition transform hover:-translate-y-1 group"
+                        >
+                          <div 
+                            className="w-20 h-20 bg-green-50 rounded-2xl flex items-center justify-center shadow-sm group-hover:scale-110 group-hover:shadow-md transition-all duration-300 notranslate border border-green-100/50"
+                            translate="no"
+                          >
+                            <span className="text-4xl">👨‍🌾</span>
                           </div>
-                          <p className="text-sm text-gray-500 leading-relaxed">
-                            Access the zero-learning-curve dashboard to list
-                            your harvest, view escrow payments, and track
-                            pickups.
-                          </p>
-                        </div>
-                      </Link>
+                          <div>
+                            <h2 className="font-bold text-2xl text-gray-900 mb-1">
+                              Farmer Role
+                            </h2>
+                            <div className="text-sm text-green-600 font-bold mb-2">
+                              Sell Crops Directly
+                            </div>
+                            <p className="text-sm text-gray-500 leading-relaxed">
+                              Access the zero-learning-curve dashboard to list
+                              your harvest, view secure payments, and track
+                              pickups.
+                            </p>
+                          </div>
+                        </Link>
+                      )}
                     </div>
 
                     {/* DEMAND SIDE SECTION */}
@@ -118,8 +165,11 @@ function App() {
                         to="/consumer"
                         className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4 hover:shadow-xl hover:border-blue-500 transition transform hover:-translate-y-1 group"
                       >
-                        <div className="text-5xl group-hover:scale-110 transition duration-300">
-                          🛒
+                        <div 
+                          className="w-20 h-20 bg-blue-50 rounded-2xl flex items-center justify-center shadow-sm group-hover:scale-110 group-hover:shadow-md transition-all duration-300 notranslate border border-blue-100/50"
+                          translate="no"
+                        >
+                          <span className="text-4xl">🛒</span>
                         </div>
                         <div>
                           <h2 className="font-bold text-2xl text-gray-900 mb-1">
@@ -130,32 +180,37 @@ function App() {
                           </div>
                           <p className="text-sm text-gray-500 leading-relaxed">
                             Browse verified local farmers, add fresh produce to
-                            your cart, and checkout using our secure escrow
+                            your cart, and checkout using our secure payment
                             system.
                           </p>
                         </div>
                       </Link>
 
-                      <Link
-                        to="/enterprise"
-                        className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4 hover:shadow-xl hover:border-indigo-500 transition transform hover:-translate-y-1 group"
-                      >
-                        <div className="text-5xl group-hover:scale-110 transition duration-300">
-                          📈
-                        </div>
-                        <div>
-                          <h2 className="font-bold text-2xl text-gray-900 mb-1">
-                            Enterprise Role
-                          </h2>
-                          <div className="text-sm text-indigo-600 font-bold mb-2">
-                            Buy Crops in Bulk
+                      {user?.role !== "FARMER" && (
+                        <Link
+                          to="/enterprise"
+                          className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4 hover:shadow-xl hover:border-indigo-500 transition transform hover:-translate-y-1 group"
+                        >
+                          <div 
+                            className="w-20 h-20 bg-indigo-50 rounded-2xl flex items-center justify-center shadow-sm group-hover:scale-110 group-hover:shadow-md transition-all duration-300 notranslate border border-indigo-100/50"
+                            translate="no"
+                          >
+                            <span className="text-4xl">📈</span>
                           </div>
-                          <p className="text-sm text-gray-500 leading-relaxed">
-                            Access real-time price forecasting, bulk contract
-                            auctions, and AI-driven supply chain matching.
-                          </p>
-                        </div>
-                      </Link>
+                          <div>
+                            <h2 className="font-bold text-2xl text-gray-900 mb-1">
+                              Enterprise Role
+                            </h2>
+                            <div className="text-sm text-indigo-600 font-bold mb-2">
+                              Buy Crops in Bulk
+                            </div>
+                            <p className="text-sm text-gray-500 leading-relaxed">
+                              Access real-time price forecasting, bulk contract
+                              auctions, and AI-driven supply chain matching.
+                            </p>
+                          </div>
+                        </Link>
+                      )}
                     </div>
 
                     {/* ECOSYSTEM / ADMIN */}
@@ -169,8 +224,11 @@ function App() {
                           to="/meeseva"
                           className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex items-start gap-4 hover:shadow-xl hover:border-orange-500 transition transform hover:-translate-y-1 group"
                         >
-                          <div className="text-5xl group-hover:scale-110 transition duration-300">
-                            🏛️
+                          <div 
+                            className="w-20 h-20 bg-orange-50 rounded-2xl flex items-center justify-center shadow-sm group-hover:scale-110 group-hover:shadow-md transition-all duration-300 notranslate border border-orange-100/50"
+                            translate="no"
+                          >
+                            <span className="text-4xl">🏛️</span>
                           </div>
                           <div>
                             <h2 className="font-bold text-xl text-gray-900 mb-1">
@@ -182,8 +240,6 @@ function App() {
                             </p>
                           </div>
                         </Link>
-
-
                       </div>
                     </div>
                   </div>
@@ -217,10 +273,26 @@ function App() {
             }
           />
           <Route
-            path="/enterprise/*"
+            path="/enterprise"
             element={
               <EnterpriseLayout>
                 <EnterpriseDashboard />
+              </EnterpriseLayout>
+            }
+          />
+          <Route
+            path="/enterprise/my-appointments"
+            element={
+              <EnterpriseLayout>
+                <EnterpriseMyAppointments />
+              </EnterpriseLayout>
+            }
+          />
+          <Route
+            path="/enterprise/fertilizers"
+            element={
+              <EnterpriseLayout>
+                <EnterpriseFertilizerDealer />
               </EnterpriseLayout>
             }
           />
@@ -233,6 +305,7 @@ function App() {
             }
           />
         </Routes>
+        <GlobalVoiceAssistant />
       </div>
     </BrowserRouter>
   );

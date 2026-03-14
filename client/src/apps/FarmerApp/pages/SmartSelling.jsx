@@ -47,6 +47,18 @@ export default function SmartSelling() {
         },
       );
       if (res.ok) {
+        // Save to localStorage so Farmer can see it in My Appointments
+        const proposals = JSON.parse(localStorage.getItem("enterpriseProposals") || "[]");
+        const newProposal = {
+          id: Date.now(),
+          cropName: selectedReq.cropName,
+          enterpriseName: selectedReq.enterpriseName,
+          quantity: proposedQuantity || selectedReq.quantity,
+          status: "Pending Response",
+          date: new Date().toLocaleDateString()
+        };
+        localStorage.setItem("enterpriseProposals", JSON.stringify([newProposal, ...proposals]));
+
         alert(
           `✅ Smart Contract Proposal Sent!\n\nWe notified ${selectedReq.enterpriseName} that you can fulfill their requirement of ${proposedQuantity || selectedReq.quantity} Kg of ${selectedReq.cropName}. You will receive an SMS when they respond.`,
         );
@@ -108,9 +120,9 @@ export default function SmartSelling() {
         </p>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left Column: Industrial buying requests */}
-        <div className="lg:col-span-2">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+        {/* Buyer requests container */}
+        <div className="w-full">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center border border-green-200">
               <span className="text-green-600 text-lg">🏢</span>
@@ -123,7 +135,7 @@ export default function SmartSelling() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {requirements.map((req, i) => {
               const mock = getMockDetails(req.cropName);
               return (
@@ -192,30 +204,7 @@ export default function SmartSelling() {
             })}
           </div>
         </div>
-
-        {/* Right Column: Appointments & My Listed Crops */}
-        <div className="flex flex-col gap-8">
-          <div>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center border border-blue-200">
-                <span className="text-blue-600 text-lg">🕒</span>
-              </div>
-              <h2 className="text-xl font-black text-gray-900 tracking-tight">
-                My Appointments
-              </h2>
-            </div>
-
-            <div className="bg-gray-50 rounded-3xl p-12 border-2 border-dashed border-gray-200 flex flex-col items-center justify-center text-center">
-              <p className="text-gray-500 font-medium mb-1">
-                No appointments yet.
-              </p>
-              <p className="text-xs text-gray-400 font-bold uppercase tracking-widest">
-                Book a slot to see it here
-              </p>
-            </div>
-          </div>
         </div>
-      </div>
       {/* Contract Intent Modal */}
       {selectedReq && (
         <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center backdrop-blur-sm p-4 animate-fade-in">
@@ -277,7 +266,7 @@ export default function SmartSelling() {
               <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl mb-6">
                 <p className="text-sm text-blue-800 font-medium">
                   <strong>Note: </strong> If the buyer accepts, an automatic
-                  Escrow account will be created to secure your payment upon
+                  A secure account will be created to secure your payment upon
                   delivery.
                 </p>
               </div>

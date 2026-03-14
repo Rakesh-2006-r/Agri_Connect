@@ -179,10 +179,19 @@ export default function SoilTestingLabs() {
                     <Phone className="w-4 h-4 text-gray-400 shrink-0" />
                     <span>{lab.contact}</span>
                   </p>
-                  <div className="mt-4 pt-4 border-t border-gray-50">
-                    <button className="text-green-600 text-sm font-bold flex items-center gap-1 hover:text-green-700">
+                  <div className="mt-4 pt-4 border-t border-gray-50 flex items-center justify-between">
+                    <button 
+                      onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lab.name + ' ' + lab.address + ' ' + lab.city)}`, '_blank')}
+                      className="text-green-600 text-sm font-bold flex items-center gap-1 hover:text-green-700"
+                    >
                       <Navigation className="w-4 h-4" /> Get Directions
                     </button>
+                    <a 
+                      href={`tel:${lab.contact.replace(/\D/g, '')}`}
+                      className="bg-green-50 hover:bg-green-100 text-green-700 text-sm font-bold py-2 px-4 rounded-xl flex items-center gap-2 transition-colors border border-green-200"
+                    >
+                      <Phone className="w-4 h-4" /> Call Lab
+                    </a>
                   </div>
                 </div>
               ))

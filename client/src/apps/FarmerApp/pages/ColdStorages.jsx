@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   MapPin,
   Search,
@@ -6,12 +6,77 @@ import {
   Snowflake,
   FileText,
   Navigation,
+  CheckCircle,
+  X,
+  Calendar,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export default function ColdStorages() {
   const [selectedState, setSelectedState] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [enterpriseStorages, setEnterpriseStorages] = useState([]);
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedStorage, setSelectedStorage] = useState(null);
+  const [bookingDetails, setBookingDetails] = useState({
+    crop: "",
+    bags: "",
+    date: "",
+  });
+  const [bookingSuccess, setBookingSuccess] = useState(false);
+
+  const availableCrops = [
+    "Wheat",
+    "Rice",
+    "Maize",
+    "Cotton",
+    "Sugarcane",
+    "Potato",
+    "Onion",
+    "Tomato",
+    "Apples",
+  ];
+
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("enterpriseColdStorages") || "[]");
+      setEnterpriseStorages(stored);
+    } catch (e) {
+      console.error(e);
+    }
+  }, []);
+
+  const handleBookSlotClick = (storage) => {
+    setSelectedStorage(storage);
+    setBookingDetails({ crop: "", bags: "", date: "" });
+    setBookingSuccess(false);
+    setIsModalOpen(true);
+  };
+
+  const handleBookingSubmit = (e) => {
+    e.preventDefault();
+    if (bookingDetails.crop && bookingDetails.bags && bookingDetails.date) {
+      const newBooking = {
+        id: Date.now(),
+        storageName: selectedStorage.name,
+        crop: bookingDetails.crop,
+        bags: bookingDetails.bags,
+        date: bookingDetails.date,
+        status: "Slot Booked",
+      };
+      
+      const existingBookings = JSON.parse(localStorage.getItem("slotBookings") || "[]");
+      existingBookings.push(newBooking);
+      localStorage.setItem("slotBookings", JSON.stringify(existingBookings));
+
+      setBookingSuccess(true);
+      setTimeout(() => {
+        setIsModalOpen(false);
+        setBookingSuccess(false);
+      }, 2000);
+    }
+  };
 
   const coldStorages = [
     {
@@ -108,7 +173,9 @@ export default function ColdStorages() {
     "Haryana",
   ];
 
-  const filteredStorages = coldStorages.filter((storage) => {
+  const allColdStorages = [...coldStorages, ...enterpriseStorages];
+
+  const filteredStorages = allColdStorages.filter((storage) => {
     const matchesState = selectedState === "All" || storage.state === selectedState;
     const matchesSearch =
       storage.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -185,9 +252,15 @@ export default function ColdStorages() {
                     <Phone className="w-4 h-4 text-gray-400 shrink-0" />
                     <span>{storage.contact}</span>
                   </p>
-                  <div className="mt-4 pt-4 border-t border-gray-50">
+                  <div className="mt-4 pt-4 border-t border-gray-50 flex items-center justify-between">
                     <button className="text-cyan-600 text-sm font-bold flex items-center gap-1 hover:text-cyan-700">
                       <Navigation className="w-4 h-4" /> Get Directions
+                    </button>
+                    <button
+                      onClick={() => handleBookSlotClick(storage)}
+                      className="bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold py-2 px-4 rounded-xl flex items-center gap-2 shadow-sm transition-colors"
+                    >
+                      <Calendar className="w-4 h-4" /> Slot Booking
                     </button>
                   </div>
                 </div>
@@ -278,6 +351,134 @@ export default function ColdStorages() {
           </div>
         </div>
       </div>
+
+      {/* Modern Slot Booking Modal */}
+      {isModalOpen && selectedStorage && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Backdrop with backdrop-blur for modern feel */}
+          <div
+            className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity"
+            onClick={() => setIsModalOpen(false)}
+          ></div>
+
+          {/* Modal Content */}
+          <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in duration-200">
+            {/* Header */}
+            <div className="bg-gradient-to-r from-cyan-600 to-blue-700 p-6 flex justify-between items-center text-white">
+              <div>
+                <h3 className="text-xl font-black flex items-center gap-2">
+                  <Calendar className="w-6 h-6" /> Book Storage Slot
+                </h3>
+                <p className="text-sm font-medium text-cyan-100 mt-1">
+                  {selectedStorage.name}
+                </p>
+              </div>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="text-white/80 hover:text-white p-2 rounded-full hover:bg-white/10 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-6">
+              {bookingSuccess ? (
+                <div className="flex flex-col items-center justify-center py-8 text-center">
+                  <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-4">
+                    <CheckCircle className="w-10 h-10 text-green-500" />
+                  </div>
+                  <h4 className="text-2xl font-black text-gray-900 mb-2">
+                    Booking Confirmed!
+                  </h4>
+                  <p className="text-gray-500 font-medium">
+                    Your slot has been successfully reserved. Our team will
+                    contact you shortly.
+                  </p>
+                </div>
+              ) : (
+                <form onSubmit={handleBookingSubmit} className="space-y-5">
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">
+                      Select Crop Product
+                    </label>
+                    <select
+                      required
+                      value={bookingDetails.crop}
+                      onChange={(e) =>
+                        setBookingDetails({
+                          ...bookingDetails,
+                          crop: e.target.value,
+                        })
+                      }
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 outline-none font-medium text-gray-700 transition-all appearance-none"
+                    >
+                      <option value="" disabled>
+                        Choose crop to store...
+                      </option>
+                      {availableCrops.map((crop) => (
+                        <option key={crop} value={crop}>
+                          {crop}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">
+                      Expected Deposit Quantity (Bags)
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      placeholder="e.g., 50"
+                      value={bookingDetails.bags}
+                      onChange={(e) =>
+                        setBookingDetails({
+                          ...bookingDetails,
+                          bags: e.target.value,
+                        })
+                      }
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 outline-none font-medium text-gray-700 transition-all"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">
+                      Drop-off Date
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={bookingDetails.date}
+                      onChange={(e) =>
+                        setBookingDetails({
+                          ...bookingDetails,
+                          date: e.target.value,
+                        })
+                      }
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 outline-none font-medium text-gray-700 transition-all"
+                    />
+                    <p className="text-xs text-gray-500 mt-2 font-medium">
+                      Select the scheduled date for dropping off your crops.
+                    </p>
+                  </div>
+
+                  <div className="pt-2">
+                    <button
+                      type="submit"
+                      className="w-full bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white font-bold py-3.5 px-6 rounded-xl transition shadow-md shadow-blue-500/20 active:scale-[0.98] transform"
+                    >
+                      Reserve Storage Slot
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

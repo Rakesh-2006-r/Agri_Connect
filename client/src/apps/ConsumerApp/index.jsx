@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import ProfileDropdown from "../../components/ProfileDropdown";
+import LanguageSwitcher from "../../components/LanguageSwitcher";
 
 const ConsumerApp = () => {
   const [filter, setFilter] = useState("All");
@@ -87,6 +88,7 @@ const ConsumerApp = () => {
             )}
           </button>
 
+          <LanguageSwitcher />
           <ProfileDropdown />
         </div>
       </nav>
@@ -250,7 +252,7 @@ const ConsumerApp = () => {
                     : "bg-gray-300 cursor-not-allowed")
                 }
               >
-                Pay via Escrow & Checkout
+                Pay Securely & Checkout
               </button>
             </div>
           </div>

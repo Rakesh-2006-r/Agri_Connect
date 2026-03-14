@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import ProfileDropdown from "../../components/ProfileDropdown";
+import LanguageSwitcher from "../../components/LanguageSwitcher";
 import {
   MapPin,
   Battery,
@@ -72,9 +73,9 @@ export default function AdminDashboard() {
     );
   };
 
-  const verifyEscrow = () => {
+  const verifyPayment = () => {
     alert(
-      "Escrow dispute #4 has been manually reviewed and funds transferred back to the consumer.",
+      "Payment dispute #4 has been manually reviewed and funds transferred back to the consumer.",
     );
   };
 
@@ -105,7 +106,8 @@ export default function AdminDashboard() {
             <span className="font-bold text-sm tracking-widest text-gray-200 hidden sm:inline">
               ALL SYSTEMS NOMINAL
             </span>
-            <div className="bg-white/10 rounded-full">
+            <div className="bg-white/10 rounded-full flex items-center gap-2">
+              <LanguageSwitcher />
               <ProfileDropdown />
             </div>
           </div>
@@ -115,7 +117,7 @@ export default function AdminDashboard() {
           <div className="bg-gray-900/60 p-8 rounded-3xl border border-gray-800 shadow-xl backdrop-blur-sm relative overflow-hidden group">
             <div className="absolute right-0 top-0 w-32 h-32 bg-green-500/10 rounded-full blur-3xl group-hover:bg-green-500/20 transition-all duration-500"></div>
             <h3 className="text-gray-400 font-bold text-xs tracking-widest mb-4 flex items-center gap-2">
-              <Activity className="w-4 h-4 text-green-400" /> ESCROW VOLUME
+              <Activity className="w-4 h-4 text-green-400" /> PAYMENT VOLUME
               (24H)
             </h3>
             <div className="text-4xl sm:text-5xl font-black text-white font-mono tracking-tight group-hover:scale-[1.02] transition-transform origin-left">
@@ -149,7 +151,7 @@ export default function AdminDashboard() {
               4
             </div>
             <button
-              onClick={verifyEscrow}
+              onClick={verifyPayment}
               className="text-xs font-bold text-white mt-4 bg-red-600 hover:bg-red-500 px-4 py-2.5 rounded-xl transition shadow-[0_0_15px_rgba(220,38,38,0.4)] w-full flex items-center justify-between group/btn"
             >
               RESOLVE NOW{" "}

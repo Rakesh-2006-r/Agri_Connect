@@ -12,6 +12,8 @@ import KVKCenters from "./pages/KVKCenters";
 import FertilizerDealers from "./pages/FertilizerDealers";
 import ColdStorages from "./pages/ColdStorages";
 import MyCrops from "./pages/MyCrops";
+import MyAppointments from "./pages/MyAppointments";
+import MyNotes from "./pages/MyNotes";
 
 export default function FarmerApp() {
   return (
@@ -22,6 +24,8 @@ export default function FarmerApp() {
         <Route path="mandi" element={<Mandi />} />
         <Route path="smart-selling" element={<SmartSelling />} />
         <Route path="my-crops" element={<MyCrops />} />
+        <Route path="my-appointments" element={<MyAppointments />} />
+        <Route path="my-notes" element={<MyNotes />} />
         <Route path="community" element={<Community />} />
         <Route path="soil-testing" element={<SoilTestingLabs />} />
         <Route path="seed-testing" element={<SeedTestingCenters />} />

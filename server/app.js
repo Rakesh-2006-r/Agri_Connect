@@ -19,6 +19,8 @@ app.use("/logistics", require("./routes/logisticsRoutes"));
 app.use("/admin", require("./routes/adminRoutes"));
 app.use("/discussions", require("./routes/discussionRoutes"));
 app.use("/requirements", require("./routes/requirementRoutes"));
+app.use("/mandi", require("./routes/mandiRoutes"));
+app.use("/equipments", require("./routes/equipmentRoutes"));
 
 const PORT = process.env.PORT || 5000;
 const MONGO_URI =

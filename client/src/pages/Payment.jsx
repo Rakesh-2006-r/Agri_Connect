@@ -19,7 +19,7 @@ const Payment = () => {
   const handlePayment = () => {
     setStatus("processing");
 
-    // Simulate network request & escrow hold
+    // Simulate network request & hold
     setTimeout(() => {
       setStatus("success");
       // Clear cart/amount
@@ -37,10 +37,10 @@ const Payment = () => {
           </div>
 
           <h2 className="text-3xl font-black text-gray-900 mb-2">
-            Escrow Secured!
+            Payment Sucessfull
           </h2>
           <p className="text-gray-500 mb-6 font-medium">
-            ₹{amount} has been securely locked in the Smart Contract Escrow.
+            ₹{amount} has been securely locked in the Smart Contract.
           </p>
 
           <div className="bg-gray-50 rounded-xl p-4 mb-8 text-left border border-gray-100">
@@ -87,7 +87,7 @@ const Payment = () => {
           <div className="bg-gray-900 p-8 text-white relative">
             <h2 className="text-2xl font-black mb-1">Secure Checkout</h2>
             <p className="text-gray-400 font-medium">
-              AgriConnect Escrow Payment
+              AgriConnect Secure Payment
             </p>
 
             <div className="mt-8 flex justify-between items-end">
@@ -185,7 +185,7 @@ const Payment = () => {
               {status === "processing" ? (
                 <>
                   <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-white"></div>
-                  Securing in Escrow...
+                  Processing Payment...
                 </>
               ) : (
                 <>🔒 Pay securely ₹{amount}</>

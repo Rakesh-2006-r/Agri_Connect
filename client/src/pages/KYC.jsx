@@ -24,7 +24,7 @@ const KYC = () => {
     setLoading(true);
     setTimeout(() => {
       alert(
-        "Aadhar securely linked via UIDAI mock API! Escrow limits increased.",
+        "Aadhar securely linked via UIDAI mock API! Account limits increased.",
       );
       // Optional: update user object in local storage to show 'is_verified: true'
       const userStr = localStorage.getItem("user");
@@ -84,7 +84,7 @@ const KYC = () => {
                   Enter Aadhar Number
                 </h3>
                 <p className="text-gray-500 text-center text-sm mb-6">
-                  We use UIDAI API to securely verify your identity for Escrow
+                  We use UIDAI API to securely verify your identity for
                   Smart Contracts.
                 </p>
 

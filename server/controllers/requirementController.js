@@ -43,3 +43,26 @@ exports.addResponse = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+exports.approveResponse = async (req, res) => {
+  try {
+    const { id, responseId } = req.params;
+
+    const requirement = await Requirement.findById(id);
+    if (!requirement) {
+      return res.status(404).json({ message: "Requirement not found" });
+    }
+
+    const response = requirement.responses.id(responseId);
+    if (!response) {
+      return res.status(404).json({ message: "Response not found" });
+    }
+
+    response.status = "APPROVED";
+    await requirement.save();
+
+    res.status(200).json(requirement);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};

@@ -8,6 +8,8 @@ import {
   Building,
   Compass,
   Shield,
+  Clock,
+  FileText,
 } from "lucide-react";
 
 export default function ProfileDropdown() {
@@ -76,7 +78,10 @@ export default function ProfileDropdown() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-3 w-64 bg-white rounded-2xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] border border-gray-100 overflow-hidden z-50 animate-fade-in-down origin-top-right">
+        <div 
+          translate="yes"
+          className="absolute right-0 mt-3 w-64 bg-white rounded-2xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] border border-gray-100 overflow-hidden z-50 animate-fade-in-down origin-top-right"
+        >
           <div className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-b border-green-100/50">
             <p className="font-black text-gray-900 truncate">{name}</p>
             <p className="text-xs font-bold text-green-700 bg-green-100/50 inline-block px-2 py-0.5 rounded-full mt-1 border border-green-200">
@@ -91,14 +96,36 @@ export default function ProfileDropdown() {
             <p className="text-[10px] uppercase font-bold text-gray-400 px-3 py-1 tracking-wider">
               Switch Portal
             </p>
-            <Link
-              to="/farmer"
-              onClick={() => setIsOpen(false)}
-              className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-green-50 hover:text-green-700 rounded-xl flex items-center gap-3 transition-colors font-medium border border-transparent hover:border-green-100"
-            >
-              <Tractor className="w-4 h-4 text-green-600" />
-              Farmer Dashboard
-            </Link>
+
+            {currentRoleRaw !== "ENTERPRISE" && (
+              <>
+                <Link
+                  to="/farmer"
+                  onClick={() => setIsOpen(false)}
+                  className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-green-50 hover:text-green-700 rounded-xl flex items-center gap-3 transition-colors font-medium border border-transparent hover:border-green-100"
+                >
+                  <Tractor className="w-4 h-4 text-green-600" />
+                  Farmer Dashboard
+                </Link>
+                <Link
+                  to="/farmer/my-appointments"
+                  onClick={() => setIsOpen(false)}
+                  className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-teal-50 hover:text-teal-700 rounded-xl flex items-center gap-3 transition-colors font-medium border border-transparent hover:border-teal-100"
+                >
+                  <Clock className="w-4 h-4 text-teal-600" />
+                  My Appointments
+                </Link>
+                <Link
+                  to="/farmer/my-notes"
+                  onClick={() => setIsOpen(false)}
+                  className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-emerald-50 hover:text-emerald-700 rounded-xl flex items-center gap-3 transition-colors font-medium border border-transparent hover:border-emerald-100"
+                >
+                  <FileText className="w-4 h-4 text-emerald-600" />
+                  My Notes
+                </Link>
+              </>
+            )}
+
             <Link
               to="/consumer"
               onClick={() => setIsOpen(false)}
@@ -107,14 +134,28 @@ export default function ProfileDropdown() {
               <ShoppingCart className="w-4 h-4 text-blue-600" />
               Consumer Marketplace
             </Link>
-            <Link
-              to="/enterprise"
-              onClick={() => setIsOpen(false)}
-              className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 rounded-xl flex items-center gap-3 transition-colors font-medium border border-transparent hover:border-indigo-100"
-            >
-              <Building className="w-4 h-4 text-indigo-600" />
-              Enterprise Tools
-            </Link>
+
+            {currentRoleRaw !== "FARMER" && (
+              <>
+                <Link
+                  to="/enterprise"
+                  onClick={() => setIsOpen(false)}
+                  className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 rounded-xl flex items-center gap-3 transition-colors font-medium border border-transparent hover:border-indigo-100"
+                >
+                  <Building className="w-4 h-4 text-indigo-600" />
+                  Enterprise Tools
+                </Link>
+                <Link
+                  to="/enterprise/my-appointments"
+                  onClick={() => setIsOpen(false)}
+                  className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-teal-50 hover:text-teal-700 rounded-xl flex items-center gap-3 transition-colors font-medium border border-transparent hover:border-teal-100"
+                >
+                  <Clock className="w-4 h-4 text-teal-600" />
+                  My Appointments
+                </Link>
+              </>
+            )}
+
             <Link
               to="/meeseva"
               onClick={() => setIsOpen(false)}

@@ -1,5 +1,6 @@
 import React from "react";
 import ProfileDropdown from "../../components/ProfileDropdown";
+import LanguageSwitcher from "../../components/LanguageSwitcher";
 
 const MeeSevaDashboard = () => {
   return (
@@ -18,6 +19,7 @@ const MeeSevaDashboard = () => {
           <span className="text-sm bg-blue-600 px-4 py-1.5 rounded-full font-bold shadow-inner font-mono">
             Balance: ₹12,450.00
           </span>
+          <LanguageSwitcher />
           <ProfileDropdown />
         </div>
       </header>
@@ -169,7 +171,7 @@ const MeeSevaDashboard = () => {
                 <div className="flex gap-4">
                   <button
                     onClick={() =>
-                      alert("Cash collected! Amount locked in Agent Escrow.")
+                      alert("Cash collected! Amount locked securely in Agent Account.")
                     }
                     className="flex-1 bg-green-50 text-green-800 py-4 rounded-xl font-bold border-2 border-green-200 hover:bg-green-100 transition shadow-sm flex items-center justify-center gap-2 text-lg hover:-translate-y-1"
                   >
@@ -197,11 +199,11 @@ const MeeSevaDashboard = () => {
                 🔒
               </div>
               <h3 className="font-bold text-xl mb-2 z-10">
-                Agent Escrow Guarantee Active
+                Agent Guarantee Active
               </h3>
               <p className="text-gray-400 text-sm z-10 leading-relaxed max-w-sm">
                 Funds collected as cash will be held securely in the platform
-                escrow until the consumer confirms delivery via their SMS OTP.
+                transit until the consumer confirms delivery via their SMS OTP.
               </p>
             </div>
           </div>
