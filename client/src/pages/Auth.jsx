@@ -1,265 +1,464 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import LanguageSwitcher from "../components/LanguageSwitcher";
+import API from "../api";
+import { Eye, EyeOff, Lock, Phone, User, Briefcase, KeyRound, ArrowLeft, CheckCircle } from "lucide-react";
 
 export default function Auth({ isRegister }) {
-  const [phone, setPhone] = useState("");
-  const [name, setName] = useState("");
-  const [role, setRole] = useState("FARMER");
-  const [otp, setOtp] = useState("");
-  const [step, setStep] = useState(1);
-  const [error, setError] = useState("");
-
-  // UX Enhancement: Simulate SMS arriving on the phone
-  const [simulatedSms, setSimulatedSms] = useState(null);
-
   const navigate = useNavigate();
 
-  const handleSendOtp = async (e) => {
+  // ── Shared fields ──────────────────────────────────────────────────────────
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  // ── Register-only fields ───────────────────────────────────────────────────
+  const [name, setName] = useState("");
+  const [role, setRole] = useState("FARMER");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showConfirm, setShowConfirm] = useState(false);
+
+  // ── Forgot Password state ──────────────────────────────────────────────────
+  const [view, setView] = useState("main"); // "main" | "forgot" | "success"
+  const [forgotPhone, setForgotPhone] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [showNew, setShowNew] = useState(false);
+  const [confirmNew, setConfirmNew] = useState("");
+  const [showConfirmNew, setShowConfirmNew] = useState(false);
+
+  // ── Register ───────────────────────────────────────────────────────────────
+  const handleRegister = async (e) => {
     e.preventDefault();
     setError("");
+    if (password !== confirmPassword)
+      return setError("Passwords do not match");
+    if (password.length < 6)
+      return setError("Password must be at least 6 characters");
+    setLoading(true);
     try {
-      const res = await axios.post(
-        `${import.meta.env.VITE_BACK_END}/auth/send-otp`,
-        {
-          phone,
-        },
-      );
-      setStep(2);
-
-      // Simulate real SMS delay
-      setTimeout(() => {
-        setSimulatedSms(res.data.devCode);
-        setOtp(res.data.devCode); // Auto-fill for UX demonstration
-      }, 1500);
-
-      // Hide SMS notification after 6 seconds
-      setTimeout(() => setSimulatedSms(null), 6000);
-    } catch (err) {
-      setError(err.response?.data?.msg || "Error sending OTP");
-    }
-  };
-
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
-    setError("");
-    try {
-      const payload = { phone, otp };
-      if (isRegister) {
-        payload.role = role;
-      }
-      if (isRegister && name) payload.name = name;
-
-      const res = await axios.post(
-        `${import.meta.env.VITE_BACK_END}/auth/verify-otp`,
-        payload,
-      );
+      const res = await axios.post(`${API}/auth/register`, {
+        phone,
+        name,
+        role,
+        password,
+      });
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
-
-      // Redirect based on role
-      const userRole = res.data.user.role;
-      if (userRole === "FARMER") navigate("/farmer");
-      else if (userRole === "CONSUMER") navigate("/consumer");
-      else if (userRole === "MEESEVA_AGENT") navigate("/meeseva");
-      else if (userRole === "ENTERPRISE") navigate("/enterprise");
-      else if (userRole === "LOGISTICS" || userRole === "ADMIN")
-        navigate("/admin");
-      else navigate("/");
+      redirectByRole(res.data.user.role);
     } catch (err) {
-      setError(err.response?.data?.msg || "Invalid OTP");
+      setError(
+        err.response?.data?.msg ||
+          "Registration failed. Please try again."
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
-  return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans relative overflow-hidden">
-      {/* 📱 SIMULATED SMS TOAST */}
-      {simulatedSms && (
-        <div className="absolute top-4 right-4 sm:top-8 sm:right-8 bg-white shadow-2xl rounded-2xl p-4 border-l-4 border-green-500 z-50 animate-bounce max-w-sm w-full mx-4 sm:mx-0 transition-all duration-500">
-          <div className="flex items-start">
-            <div className="flex-shrink-0 pt-1">
-              <span className="text-2xl">💬</span>
-            </div>
-            <div className="ml-3 w-0 flex-1">
-              <p className="text-sm font-bold text-gray-900">New Message</p>
-              <p className="mt-1 text-sm text-gray-500">
-                Your AgriConnect OTP code is{" "}
-                <strong className="text-agri-dark text-lg tracking-wider">
-                  {simulatedSms}
-                </strong>
-                . Do not share this with anyone.
-              </p>
-            </div>
-            <div className="ml-4 flex-shrink-0 flex">
-              <button
-                className="bg-white rounded-md inline-flex text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
-                onClick={() => setSimulatedSms(null)}
-              >
-                <span className="sr-only">Close</span>✖
-              </button>
-            </div>
+  // ── Login ──────────────────────────────────────────────────────────────────
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const res = await axios.post(`${API}/auth/login`, { phone, password });
+      localStorage.setItem("token", res.data.token);
+      localStorage.setItem("user", JSON.stringify(res.data.user));
+      redirectByRole(res.data.user.role);
+    } catch (err) {
+      setError(err.response?.data?.msg || "Login failed. Check your phone and password.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ── Forgot Password ────────────────────────────────────────────────────────
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    setError("");
+    if (newPassword !== confirmNew)
+      return setError("Passwords do not match");
+    if (newPassword.length < 6)
+      return setError("Password must be at least 6 characters");
+    setLoading(true);
+    try {
+      await axios.post(`${API}/auth/forgot-password`, {
+        phone: forgotPhone,
+        newPassword,
+      });
+      setView("success");
+    } catch (err) {
+      setError(err.response?.data?.msg || "Failed to reset password. Check your phone number.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const redirectByRole = (role) => {
+    if (role === "FARMER") navigate("/farmer");
+    else if (role === "CONSUMER") navigate("/consumer");
+    else if (role === "MEESEVA_AGENT") navigate("/meeseva");
+    else if (role === "ENTERPRISE") navigate("/enterprise");
+    else if (role === "LOGISTICS" || role === "ADMIN") navigate("/admin");
+    else navigate("/");
+  };
+
+  // ── Shared Input style ─────────────────────────────────────────────────────
+  const inputCls =
+    "appearance-none block w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-agri-green/30 focus:border-agri-green text-base font-medium transition-all bg-gray-50";
+
+  const iconCls =
+    "absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400";
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // FORGOT PASSWORD VIEW
+  // ─────────────────────────────────────────────────────────────────────────
+  if (view === "forgot") {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-green-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
+        <div className="sm:mx-auto sm:w-full sm:max-w-md z-10">
+          <div className="flex justify-center mb-4">
+            <LanguageSwitcher />
           </div>
+          <h1 className="text-4xl font-extrabold text-agri-green mb-2 text-center italic">
+            AgriConnect Hub
+          </h1>
+          <h2 className="text-center text-2xl font-extrabold text-gray-900">
+            Reset Password
+          </h2>
+          <p className="text-center text-sm text-gray-500 mt-1">
+            Enter your registered phone number and a new password
+          </p>
         </div>
-      )}
 
-      <div className="sm:mx-auto sm:w-full sm:max-w-md z-10">
-        <div className="flex justify-center mb-4">
-          <LanguageSwitcher />
-        </div>
-        <h1 className="text-4xl font-extrabold text-agri-green mb-8 text-center italic">
-          AgriConnect Hub
-        </h1>
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-          {isRegister ? "Register Account" : "Sign in to Mobile App"}
-        </h2>
-        <p className="mt-2 text-center text-sm text-gray-600">
-          Or{" "}
-          <a
-            href={isRegister ? "/login" : "/register"}
-            className="font-medium text-agri-green hover:text-agri-dark"
-          >
-            {isRegister ? "login here" : "register instead"}
-          </a>
-        </p>
-      </div>
+        <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md z-10">
+          <div className="bg-white py-8 px-6 shadow-xl sm:rounded-2xl sm:px-10 border border-gray-100">
+            {error && (
+              <div className="mb-4 text-sm text-red-600 bg-red-50 p-3 rounded-xl flex items-center gap-2 font-medium">
+                ⚠️ {error}
+              </div>
+            )}
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md z-10">
-        <div className="bg-white py-8 px-4 shadow-xl sm:rounded-2xl sm:px-10 border border-gray-100">
-          {error && (
-            <div className="mb-4 text-sm text-red-600 bg-red-50 p-3 rounded-lg flex items-center gap-2">
-              ⚠️ {error}
-            </div>
-          )}
-
-          {step === 1 ? (
-            <form className="space-y-6" onSubmit={handleSendOtp}>
+            <form className="space-y-5" onSubmit={handleForgotPassword}>
+              {/* Phone */}
               <div>
-                <label
-                  htmlFor="phone"
-                  className="block text-sm font-medium text-gray-700"
-                >
-                  Phone Number
+                <label className="block text-sm font-semibold text-gray-700 mb-1">
+                  Registered Phone Number
                 </label>
-                <div className="mt-1">
+                <div className="relative">
+                  <Phone className={iconCls} />
                   <input
-                    id="phone"
-                    name="phone"
+                    id="forgot-phone"
                     type="tel"
                     required
                     maxLength="15"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="appearance-none block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-agri-green focus:border-agri-green sm:text-lg"
+                    value={forgotPhone}
+                    onChange={(e) => setForgotPhone(e.target.value)}
+                    className={inputCls}
                     placeholder="e.g. 9876543210"
                   />
                 </div>
               </div>
 
-              {isRegister && (
-                <div>
-                  <label
-                    htmlFor="name"
-                    className="block text-sm font-medium text-gray-700"
+              {/* New Password */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">
+                  New Password
+                </label>
+                <div className="relative">
+                  <Lock className={iconCls} />
+                  <input
+                    id="new-password"
+                    type={showNew ? "text" : "password"}
+                    required
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className={`${inputCls} pr-11`}
+                    placeholder="Min. 6 characters"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNew(!showNew)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   >
-                    Full Name
-                  </label>
-                  <div className="mt-1">
-                    <input
-                      id="name"
-                      name="name"
-                      type="text"
-                      required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="appearance-none block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-agri-green focus:border-agri-green sm:text-lg"
-                      placeholder="e.g. Pittala Rakesh"
-                    />
-                  </div>
+                    {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
-              )}
+              </div>
 
-              {isRegister && (
-                <div>
-                  <label
-                    htmlFor="role"
-                    className="block text-sm font-medium text-gray-700"
+              {/* Confirm New Password */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">
+                  Confirm New Password
+                </label>
+                <div className="relative">
+                  <Lock className={iconCls} />
+                  <input
+                    id="confirm-new-password"
+                    type={showConfirmNew ? "text" : "password"}
+                    required
+                    value={confirmNew}
+                    onChange={(e) => setConfirmNew(e.target.value)}
+                    className={`${inputCls} pr-11`}
+                    placeholder="Re-enter new password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmNew(!showConfirmNew)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   >
-                    Role (Who are you?)
-                  </label>
+                    {showConfirmNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-xl shadow-sm text-base font-bold text-white bg-agri-green hover:bg-agri-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-agri-green transition transform hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {loading ? (
+                  <span className="animate-spin mr-2">⏳</span>
+                ) : (
+                  <KeyRound className="w-4 h-4" />
+                )}
+                {loading ? "Resetting..." : "Reset Password"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => { setView("main"); setError(""); }}
+                className="w-full flex items-center justify-center gap-2 text-sm font-bold text-gray-500 hover:text-gray-900 mt-2"
+              >
+                <ArrowLeft className="w-4 h-4" /> Back to Login
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // SUCCESS VIEW
+  // ─────────────────────────────────────────────────────────────────────────
+  if (view === "success") {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-green-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
+        <div className="sm:mx-auto sm:w-full sm:max-w-md z-10">
+          <div className="bg-white py-12 px-10 shadow-xl rounded-2xl border border-gray-100 text-center">
+            <CheckCircle className="w-16 h-16 text-agri-green mx-auto mb-4" />
+            <h2 className="text-2xl font-extrabold text-gray-900 mb-2">Password Reset!</h2>
+            <p className="text-gray-500 font-medium mb-8">
+              Your password has been updated successfully. You can now login with your new password.
+            </p>
+            <button
+              onClick={() => { setView("main"); setError(""); setForgotPhone(""); setNewPassword(""); setConfirmNew(""); }}
+              className="w-full py-3 px-4 bg-agri-green text-white font-bold rounded-xl hover:bg-agri-dark transition transform hover:-translate-y-0.5"
+            >
+              Go to Login
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // MAIN VIEW (Register / Login)
+  // ─────────────────────────────────────────────────────────────────────────
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-green-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md z-10">
+        <div className="flex justify-center mb-4">
+          <LanguageSwitcher />
+        </div>
+        <h1 className="text-4xl font-extrabold text-agri-green mb-2 text-center italic">
+          AgriConnect Hub
+        </h1>
+        <h2 className="mt-2 text-center text-2xl font-extrabold text-gray-900">
+          {isRegister ? "Create Your Account" : "Welcome Back"}
+        </h2>
+        <p className="mt-1 text-center text-sm text-gray-500">
+          {isRegister ? "Already have an account?" : "New to AgriConnect?"}{" "}
+          <a
+            href={isRegister ? "/login" : "/register"}
+            className="font-bold text-agri-green hover:text-agri-dark underline underline-offset-2"
+          >
+            {isRegister ? "Login here" : "Register now"}
+          </a>
+        </p>
+      </div>
+
+      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md z-10">
+        <div className="bg-white py-8 px-6 shadow-xl sm:rounded-2xl sm:px-10 border border-gray-100">
+          {error && (
+            <div className="mb-4 text-sm text-red-600 bg-red-50 p-3 rounded-xl flex items-center gap-2 font-medium">
+              ⚠️ {error}
+            </div>
+          )}
+
+          <form
+            className="space-y-5"
+            onSubmit={isRegister ? handleRegister : handleLogin}
+          >
+            {/* Phone */}
+            <div>
+              <label htmlFor="phone" className="block text-sm font-semibold text-gray-700 mb-1">
+                Phone Number
+              </label>
+              <div className="relative">
+                <Phone className={iconCls} />
+                <input
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  required
+                  maxLength="15"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className={inputCls}
+                  placeholder="e.g. 9876543210"
+                />
+              </div>
+            </div>
+
+            {/* Full Name (Register only) */}
+            {isRegister && (
+              <div>
+                <label htmlFor="name" className="block text-sm font-semibold text-gray-700 mb-1">
+                  Full Name
+                </label>
+                <div className="relative">
+                  <User className={iconCls} />
+                  <input
+                    id="name"
+                    name="name"
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className={inputCls}
+                    placeholder="e.g. Pittala Rakesh"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Role (Register only) */}
+            {isRegister && (
+              <div>
+                <label htmlFor="role" className="block text-sm font-semibold text-gray-700 mb-1">
+                  Role (Who are you?)
+                </label>
+                <div className="relative">
+                  <Briefcase className={iconCls} />
                   <select
                     id="role"
                     name="role"
                     value={role}
                     onChange={(e) => setRole(e.target.value)}
-                    className="mt-1 block w-full pl-3 pr-10 py-3 text-base border-gray-300 focus:outline-none focus:ring-agri-green focus:border-agri-green sm:text-lg rounded-lg shadow-sm border bg-white"
+                    className="appearance-none block w-full pl-10 pr-10 py-3 border border-gray-200 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-agri-green/30 focus:border-agri-green text-base font-medium bg-gray-50 transition-all cursor-pointer"
                   >
-                    <option value="FARMER">Farmer (Seller)</option>
-                    <option value="CONSUMER">Consumer (Buyer)</option>
-                    <option value="MEESEVA_AGENT">MeeSeva Agent</option>
-                    <option value="ENTERPRISE">Enterprise / B2B</option>
-                    <option value="LOGISTICS">Logistics / Driver</option>
+                    <option value="FARMER">🌾 Farmer (Seller)</option>
+                    <option value="CONSUMER">🛒 Consumer (Buyer)</option>
+                    <option value="MEESEVA_AGENT">🏛️ MeeSeva Agent</option>
+                    <option value="ENTERPRISE">📈 Enterprise / B2B</option>
+                    <option value="LOGISTICS">🚛 Logistics / Driver</option>
                   </select>
                 </div>
-              )}
+              </div>
+            )}
 
-              <div>
-                <button
-                  type="submit"
-                  className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-lg font-bold text-white bg-agri-green hover:bg-agri-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-agri-green transition transform hover:-translate-y-1"
-                >
-                  Send OTP via SMS
-                </button>
-              </div>
-            </form>
-          ) : (
-            <form className="space-y-6" onSubmit={handleVerifyOtp}>
-              <div>
-                <label
-                  htmlFor="otp"
-                  className="block text-sm font-medium text-gray-700"
-                >
-                  Enter 4-digit OTP sent to {phone}
-                </label>
-                <div className="mt-1 relative">
-                  <input
-                    id="otp"
-                    name="otp"
-                    type="text"
-                    required
-                    maxLength="4"
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value)}
-                    className="appearance-none block w-full px-3 py-4 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-2xl text-center tracking-[1em] font-mono bg-blue-50"
-                    placeholder="••••"
-                  />
-                  {simulatedSms && (
-                    <div className="absolute top-1/2 right-3 -translate-y-1/2 text-green-600 font-bold text-sm animate-pulse flex items-center gap-1">
-                      <span>✓</span> Auto-filled
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <button
-                  type="submit"
-                  className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-lg font-bold text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition transform hover:-translate-y-1"
-                >
-                  Verify & Login
-                </button>
-              </div>
-              <div className="text-center mt-4">
+            {/* Password */}
+            <div>
+              <label htmlFor="password" className="block text-sm font-semibold text-gray-700 mb-1">
+                Password
+              </label>
+              <div className="relative">
+                <Lock className={iconCls} />
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className={`${inputCls} pr-11`}
+                  placeholder={isRegister ? "Min. 6 characters" : "Enter your password"}
+                />
                 <button
                   type="button"
-                  onClick={() => setStep(1)}
-                  className="text-sm font-bold text-gray-500 hover:text-gray-900"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition"
                 >
-                  Go Back & Edit Number
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-            </form>
-          )}
+            </div>
+
+            {/* Confirm Password (Register only) */}
+            {isRegister && (
+              <div>
+                <label htmlFor="confirm-password" className="block text-sm font-semibold text-gray-700 mb-1">
+                  Confirm Password
+                </label>
+                <div className="relative">
+                  <Lock className={iconCls} />
+                  <input
+                    id="confirm-password"
+                    name="confirm-password"
+                    type={showConfirm ? "text" : "password"}
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className={`${inputCls} pr-11`}
+                    placeholder="Re-enter your password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirm(!showConfirm)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition"
+                  >
+                    {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {/* Password Match Indicator */}
+                {confirmPassword && (
+                  <p className={`text-xs mt-1 font-semibold ${password === confirmPassword ? "text-agri-green" : "text-red-500"}`}>
+                    {password === confirmPassword ? "✓ Passwords match" : "✗ Passwords do not match"}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Forgot Password link (Login only) */}
+            {!isRegister && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => { setView("forgot"); setError(""); }}
+                  className="text-sm font-bold text-agri-green hover:text-agri-dark hover:underline underline-offset-2 transition"
+                >
+                  Forgot Password?
+                </button>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full flex justify-center items-center gap-2 py-3.5 px-4 border border-transparent rounded-xl shadow-lg text-base font-bold text-white bg-agri-green hover:bg-agri-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-agri-green transition transform hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed mt-2"
+            >
+              {loading && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
+              {loading
+                ? (isRegister ? "Creating Account..." : "Logging in...")
+                : (isRegister ? "Create Account 🚜" : "Login →")}
+            </button>
+          </form>
         </div>
       </div>
     </div>

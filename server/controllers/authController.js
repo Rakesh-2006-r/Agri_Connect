@@ -1,81 +1,100 @@
 const User = require("../models/User");
-const OTP = require("../models/OTP");
 const jwt = require("jsonwebtoken");
 
-exports.sendOtp = async (req, res) => {
+const generateToken = (user) => {
+  const payload = { userId: user._id, role: user.role };
+  return jwt.sign(payload, process.env.JWT_SECRET || "secret", {
+    expiresIn: "7d",
+  });
+};
+
+// ── REGISTER ──────────────────────────────────────────────────────────────────
+exports.register = async (req, res) => {
   try {
-    const { phone } = req.body;
-    if (!phone)
-      return res.status(400).json({ msg: "Phone number is required" });
+    const { phone, name, role, password } = req.body;
 
-    // Generate random 4-digit OTP
-    const code = Math.floor(1000 + Math.random() * 9000).toString();
-    const expires_at = new Date(Date.now() + 10 * 60000); // 10 minutes
+    if (!phone || !name || !role || !password)
+      return res.status(400).json({ msg: "All fields are required" });
 
-    // Store or update OTP
-    await OTP.findOneAndUpdate(
-      { phone },
-      { otp: code, expires_at, channel: "SMS" },
-      { upsert: true, new: true },
-    );
+    if (password.length < 6)
+      return res
+        .status(400)
+        .json({ msg: "Password must be at least 6 characters" });
 
-    // In a real scenario, integrate SMS API here
-    console.log(`[DEV ONLY] OTP for ${phone} is ${code}`);
+    const existing = await User.findOne({ phone });
+    if (existing)
+      return res
+        .status(400)
+        .json({ msg: "Phone number already registered. Please login." });
 
-    res.json({ msg: "OTP sent successfully", devCode: code });
+    const user = await User.create({
+      phone,
+      name,
+      role,
+      password,
+      is_verified: true,
+    });
+
+    const token = generateToken(user);
+    res.status(201).json({ msg: "Registered successfully", token, user });
   } catch (err) {
     console.error(err);
     res.status(500).json({ msg: "Server error" });
   }
 };
 
-exports.verifyOtp = async (req, res) => {
+// ── LOGIN ─────────────────────────────────────────────────────────────────────
+exports.login = async (req, res) => {
   try {
-    const { phone, otp, role, name } = req.body;
+    const { phone, password } = req.body;
 
-    // Find OTP
-    const record = await OTP.findOne({ phone, otp });
-    if (!record) return res.status(400).json({ msg: "Invalid OTP" });
-    if (record.expires_at < new Date())
-      return res.status(400).json({ msg: "OTP expired" });
+    if (!phone || !password)
+      return res.status(400).json({ msg: "Phone and password are required" });
 
-    // Check if user exists
-    let user = await User.findOne({ phone });
+    const user = await User.findOne({ phone });
+    if (!user)
+      return res
+        .status(400)
+        .json({ msg: "No account found with this phone number" });
 
-    // If new user, register them
-    if (!user) {
-      if (!role) {
-        return res
-          .status(400)
-          .json({ msg: "Role is required for new registration" });
-      }
-      user = await User.create({ phone, role, is_verified: true, name });
-    } else {
-      // For development/prototyping: allow the user to switch their role if they select a new one
-      let isUpdated = false;
-      if (role && user.role !== role) {
-        user.role = role;
-        isUpdated = true;
-      }
-      if (name && user.name !== name) {
-        user.name = name;
-        isUpdated = true;
-      }
-      if (isUpdated) {
-        await user.save();
-      }
-    }
+    const isMatch = await user.matchPassword(password);
+    if (!isMatch)
+      return res.status(400).json({ msg: "Incorrect password" });
 
-    // Delete OTP record
-    await OTP.deleteOne({ _id: record._id });
-
-    // Generate JWT
-    const payload = { userId: user._id, role: user.role };
-    const token = jwt.sign(payload, process.env.JWT_SECRET || "secret", {
-      expiresIn: "7d",
-    });
-
+    const token = generateToken(user);
     res.json({ msg: "Login successful", token, user });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ msg: "Server error" });
+  }
+};
+
+// ── FORGOT PASSWORD ───────────────────────────────────────────────────────────
+exports.forgotPassword = async (req, res) => {
+  try {
+    const { phone, newPassword } = req.body;
+
+    if (!phone || !newPassword)
+      return res
+        .status(400)
+        .json({ msg: "Phone number and new password are required" });
+
+    if (newPassword.length < 6)
+      return res
+        .status(400)
+        .json({ msg: "Password must be at least 6 characters" });
+
+    const user = await User.findOne({ phone });
+    if (!user)
+      return res
+        .status(400)
+        .json({ msg: "No account found with this phone number" });
+
+    // Update password (pre-save hook will hash it)
+    user.password = newPassword;
+    await user.save();
+
+    res.json({ msg: "Password reset successfully. Please login." });
   } catch (err) {
     console.error(err);
     res.status(500).json({ msg: "Server error" });

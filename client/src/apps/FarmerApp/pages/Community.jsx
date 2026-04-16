@@ -575,12 +575,14 @@ export default function Community() {
 
       let errorMessage =
         "I'm sorry, I am having trouble connecting to my knowledge base right now. Please try again.";
-      if (
-        error?.message?.toLowerCase().includes("quota") ||
-        error?.message?.includes("429")
-      ) {
+
+      const lowerMessage = error?.message?.toLowerCase() || "";
+      if (lowerMessage.includes("quota") || error?.message?.includes("429")) {
         errorMessage =
           "⏳ **High Traffic Alert**: The AI is currently experiencing high demand. Please wait about 30 seconds and try your question again!";
+      } else if (lowerMessage.includes("leaked") || lowerMessage.includes("invalid api key") || lowerMessage.includes("permission denied")) {
+        errorMessage =
+          "🔑 **API Key Error**: Your Gemini API key is either missing, invalid, or has been disabled (reported as leaked). Please update your `VITE_GEMINI_API_KEY` in the `.env` file.";
       }
 
       setExpertChatMessages((prev) => [
