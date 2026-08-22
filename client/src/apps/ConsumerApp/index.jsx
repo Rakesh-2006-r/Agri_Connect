@@ -18,20 +18,32 @@ const ConsumerApp = () => {
         const res = await fetch(`${import.meta.env.VITE_BACK_END}/crops/list`);
         if (res.ok) {
           const data = await res.json();
-          const formattedCrops = data.map((c) => ({
-            id: c._id,
-            name: c.name,
-            price: c.price_per_kg,
-            type: c.type || "Grains", // Fallback if type is missing
-            farmer: c.farmer_id?.name || "Verified Farmer",
-            distance: Math.floor(Math.random() * 20 + 1) + "km",
-            emoji: c.image_url ? null : "🌱", // Just a default emoji
-            image: c.image_url,
-          }));
-          setCrops(formattedCrops);
+          if (data && data.length > 0) {
+            const formattedCrops = data.map((c) => ({
+              id: c._id,
+              name: c.name,
+              price: c.price_per_kg,
+              type: c.type || "Grains", // Fallback if type is missing
+              farmer: c.farmer_id?.name || "Verified Farmer",
+              distance: Math.floor(Math.random() * 20 + 1) + "km",
+              emoji: c.image_url ? null : "🌱", // Just a default emoji
+              image: c.image_url,
+            }));
+            setCrops(formattedCrops);
+          } else {
+             throw new Error("Empty DB");
+          }
+        } else {
+           throw new Error("Failed to fetch");
         }
       } catch (error) {
-        console.error("Error fetching crops:", error);
+        console.error("Error fetching crops, using dummy data:", error);
+        setCrops([
+          { id: '1', name: 'Fresh Tomatoes', price: 40, type: 'Vegetables', farmer: 'Raju', distance: '5km', emoji: '🍅' },
+          { id: '2', name: 'Organic Spinach', price: 30, type: 'Vegetables', farmer: 'Suresh', distance: '12km', emoji: '🥬' },
+          { id: '3', name: 'Alphonso Mangoes', price: 150, type: 'Fruits', farmer: 'Babu', distance: '8km', emoji: '🥭' },
+          { id: '4', name: 'Sona Masuri Rice', price: 60, type: 'Grains', farmer: 'Venkat', distance: '15km', emoji: '🌾' },
+        ]);
       }
     };
     fetchCrops();

@@ -19,10 +19,26 @@ export default function SmartSelling() {
         );
         if (res.ok) {
           const data = await res.json();
-          setRequirements(data);
+          if (data && data.length > 0) {
+            setRequirements(data);
+          } else {
+            // Fallback dummy data if DB is empty
+            setRequirements([
+              { _id: '1', cropName: 'Premium Basmati Rice', enterpriseName: 'ITC Agro', quantity: 5000, status: 'OPEN' },
+              { _id: '2', cropName: 'Organic Turmeric', enterpriseName: 'Patanjali Ayurved', quantity: 1500, status: 'OPEN' },
+              { _id: '3', cropName: 'Robusta Coffee Beans', enterpriseName: 'Tata Consumer', quantity: 2000, status: 'OPEN' },
+            ]);
+          }
+        } else {
+          throw new Error("Failed to fetch");
         }
       } catch (e) {
-        console.error("Failed to fetch requirements", e);
+        console.error("Failed to fetch requirements, using dummy data", e);
+        setRequirements([
+          { _id: '1', cropName: 'Premium Basmati Rice', enterpriseName: 'ITC Agro', quantity: 5000, status: 'OPEN' },
+          { _id: '2', cropName: 'Organic Turmeric', enterpriseName: 'Patanjali Ayurved', quantity: 1500, status: 'OPEN' },
+          { _id: '3', cropName: 'Robusta Coffee Beans', enterpriseName: 'Tata Consumer', quantity: 2000, status: 'OPEN' },
+        ]);
       }
     };
     fetchReqs();

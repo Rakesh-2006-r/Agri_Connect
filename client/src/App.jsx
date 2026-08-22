@@ -98,7 +98,7 @@ function App() {
                     <>
                       <Link
                         to="/login"
-                        className="px-5 py-2 text-agri-green font-bold hover:text-agri-dark transition"
+                        className="px-5 py-2 bg-agri-green text-white font-bold rounded-lg hover:bg-agri-dark transition shadow-lg transform hover:-translate-y-1"
                       >
                         Login
                       </Link>

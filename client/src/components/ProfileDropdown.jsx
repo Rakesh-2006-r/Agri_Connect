@@ -49,7 +49,7 @@ export default function ProfileDropdown() {
     return (
       <Link
         to="/login"
-        className="flex items-center gap-2 bg-white/20 text-white font-bold px-4 py-2 rounded-full hover:bg-white/30 transition shadow-sm backdrop-blur-md"
+        className="flex items-center gap-2 bg-green-600 text-white font-bold px-4 py-2 rounded-full hover:bg-green-700 transition shadow-sm backdrop-blur-md"
       >
         <UserCircle className="w-5 h-5 text-white" />
         <span>Login</span>

@@ -31,7 +31,7 @@ app.use(
 );
 
 // Handle preflight for all routes explicitly
-app.options("*", cors());
+// (Removed app.options because Express 5 path-to-regexp v8 rejects '*' without a parameter name, and app.use(cors()) already handles preflight)
 
 // ── Fix double-slash URLs (caused by trailing slash in VITE_BACK_END) ─────────
 app.use((req, _res, next) => {
@@ -72,6 +72,14 @@ const connectDB = async () => {
 
 // ── Vercel serverless handler ─────────────────────────────────────────────────
 module.exports = async (req, res) => {
-  await connectDB();
+  try {
+    await connectDB();
+  } catch (err) {
+    console.error("MongoDB Connection Error:", err);
+    return res.status(503).json({ 
+      error: "Database Connection Failed", 
+      message: "The backend could not connect to MongoDB. If you are using MongoDB Atlas, your cluster might be paused, offline, or blocking the IP." 
+    });
+  }
   return app(req, res);
 };
